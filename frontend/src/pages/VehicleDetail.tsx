@@ -1,17 +1,17 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import {
   ActionIcon, Badge, Button, Card, Group, Loader, Menu, Modal, NativeSelect,
-  NumberInput, Select, Stack, Table, Text, Textarea, Title,
+  NumberInput, Select, Stack, Table, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import {
-  IconDownload, IconEdit, IconFileSpreadsheet, IconFileText, IconPlus, IconTrash, IconX,
+  IconCheck, IconDownload, IconEdit, IconFileSpreadsheet, IconFileText, IconPlus, IconTrash, IconUpload, IconX,
 } from "@tabler/icons-react";
 import { useForm } from "@mantine/form";
 import { DatePickerInput } from "@mantine/dates";
 import dayjs from "dayjs";
 import {
-  useCreateLog, useCreateTask, useDeleteLog, useParts, useTasks, useUpdateLog, useVehicle, useVehicleLogs,
+  useCreateLog, useCreateTask, useDeleteLog, useParts, useTasks, useUpdateLog, useUpdateVehicle, useVehicle, useVehicleLogs, useDeleteVehiclePhoto, useUploadVehiclePhoto,
 } from "../api/hooks";
 import type { LogPartRef, MaintenanceLog, Part } from "../api/types";
 import SpendChart from "../components/SpendChart";
@@ -31,6 +31,77 @@ export default function VehicleDetail() {
   const deleteLog = useDeleteLog(id!);
   const createTask = useCreateTask();
   const { data: parts } = useParts();
+
+  // --- Profile pane (edit/save in place) and photo pane -------------------
+  const [editingProfile, setEditingProfile] = useState(false);
+  const updateVehicle = useUpdateVehicle();
+  const uploadPhoto = useUploadVehiclePhoto(id!);
+  const deletePhoto = useDeleteVehiclePhoto(id!);
+  const photoFileRef = useRef<HTMLInputElement>(null);
+
+  const profileForm = useForm({
+    initialValues: {
+      year: 1900, make: "", model: "", trim: "",
+      purchase_date: null as Date | null, vin: "", paint_code: "",
+    },
+    validate: {
+      make: (value) => (value.trim() ? null : "Make is required"),
+      model: (value) => (value.trim() ? null : "Model is required"),
+    },
+  });
+
+  const startEditProfile = () => {
+    profileForm.setValues({
+      year: vehicle!.year,
+      make: vehicle!.make,
+      model: vehicle!.model,
+      trim: vehicle!.trim ?? "",
+      purchase_date: vehicle!.purchase_date
+        ? dayjs(vehicle!.purchase_date).toDate()
+        : null,
+      vin: vehicle!.vin ?? "",
+      paint_code: vehicle!.paint_code ?? "",
+    });
+    setEditingProfile(true);
+  };
+
+  const saveProfile = profileForm.onSubmit(async (values) => {
+    await updateVehicle.mutateAsync({
+      id: vehicle!.id,
+      year: values.year,
+      make: values.make.trim(),
+      model: values.model.trim(),
+      // Explicit null clears the field on the backend
+      trim: values.trim.trim() || null,
+      purchase_date: values.purchase_date
+        ? dayjs(values.purchase_date).format("YYYY-MM-DD")
+        : null,
+      vin: values.vin.trim() || null,
+      paint_code: values.paint_code.trim() || null,
+    });
+    setEditingProfile(false);
+  });
+
+  const handlePhotoFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      alert("Only JPEG, PNG, or WebP images can be uploaded.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      alert("The photo exceeds the 10 MB size limit.");
+      return;
+    }
+    try {
+      await uploadPhoto.mutateAsync(file);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "The photo upload failed. Try again.");
+    }
+  };
+
+  // ------------------------------------------------------------------------
   // Column sorting for the log table (click a header to toggle)
   const { sort, toggleSort } = useTableSort();
   const { units } = useUnits();
@@ -254,6 +325,17 @@ export default function VehicleDetail() {
   if (vLoading || lLoading) return <Loader />;
   if (!vehicle) return <Text>Vehicle not found</Text>;
 
+  // Profile pane display rows (shown in "profile" mode, next to Edit)
+  const profileRows: [string, string | null][] = [
+    ["Year", String(vehicle.year)],
+    ["Make", vehicle.make],
+    ["Model", vehicle.model],
+    ["Trim", vehicle.trim],
+    ["Date Purchased", vehicle.purchase_date],
+    ["VIN", vehicle.vin],
+    ["Paint Code", vehicle.paint_code],
+  ];
+
   // --- Export the maintenance table (CSV or PDF) ------------------------
   // The rows mirror the on-screen log table, in the current sort order.
   // The Spending Trends chart is a separate view and is not exported.
@@ -341,6 +423,151 @@ export default function VehicleDetail() {
           <Button onClick={() => openCreate()}>+ Log Maintenance</Button>
         </Group>
       </Group>
+
+      {/* Profile info (left) and vehicle photo (right), above the log table.
+          The panes wrap when the column is narrow (mobile-friendly view,
+          small screens). */}
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 300px", minWidth: 0 }}>
+          <Card withBorder>
+            <Stack gap="sm">
+              <Group justify="space-between">
+                <Text fw={600}>Profile</Text>
+                {editingProfile ? (
+                  <Group gap="xs">
+                    <Button
+                      size="xs"
+                      variant="light"
+                      onClick={() => setEditingProfile(false)}
+                      disabled={updateVehicle.isPending}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      size="xs"
+                      type="submit"
+                      form="vehicle-profile-form"
+                      loading={updateVehicle.isPending}
+                      leftSection={<IconCheck size={14} />}
+                    >
+                      Save
+                    </Button>
+                  </Group>
+                ) : (
+                  <Button
+                    size="xs"
+                    variant="light"
+                    leftSection={<IconEdit size={14} />}
+                    onClick={startEditProfile}
+                  >
+                    Edit
+                  </Button>
+                )}
+              </Group>
+              {editingProfile ? (
+                <form id="vehicle-profile-form" onSubmit={saveProfile}>
+                  <Stack gap="sm">
+                    <Group grow>
+                      <NumberInput
+                        label="Year"
+                        min={1886}
+                        max={2100}
+                        {...profileForm.getInputProps("year")}
+                      />
+                      <TextInput label="Make" required {...profileForm.getInputProps("make")} />
+                    </Group>
+                    <Group grow>
+                      <TextInput label="Model" required {...profileForm.getInputProps("model")} />
+                      <TextInput label="Trim" {...profileForm.getInputProps("trim")} />
+                    </Group>
+                    <DatePickerInput
+                      label="Date Purchased"
+                      clearable
+                      valueFormat="YYYY-MM-DD"
+                      placeholder="YYYY-MM-DD"
+                      {...profileForm.getInputProps("purchase_date")}
+                    />
+                    <Group grow>
+                      <TextInput label="VIN" {...profileForm.getInputProps("vin")} />
+                      <TextInput label="Paint Code" {...profileForm.getInputProps("paint_code")} />
+                    </Group>
+                  </Stack>
+                </form>
+              ) : (
+                <Stack gap={8}>
+                  {profileRows.map(([label, value]) => (
+                    <Group key={label} justify="space-between" wrap="nowrap">
+                      <Text size="sm" c="dimmed">{label}</Text>
+                      <Text size="sm" fw={500}>{value || "—"}</Text>
+                    </Group>
+                  ))}
+                </Stack>
+              )}
+            </Stack>
+          </Card>
+        </div>
+        <div style={{ flex: "1 1 300px", minWidth: 0 }}>
+          <Card withBorder>
+            <Stack gap="sm">
+              <Group justify="space-between">
+                <Text fw={600}>Photo</Text>
+                <Group gap="xs">
+                  {vehicle.has_photo && (
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      color="red"
+                      leftSection={<IconTrash size={14} />}
+                      onClick={() => {
+                        if (confirm("Remove the vehicle photo?")) {
+                          deletePhoto.mutate();
+                        }
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                  <Button
+                    size="xs"
+                    variant="light"
+                    loading={uploadPhoto.isPending}
+                    leftSection={<IconUpload size={14} />}
+                    onClick={() => photoFileRef.current?.click()}
+                  >
+                    {vehicle.has_photo ? "Replace Photo" : "Upload Photo"}
+                  </Button>
+                </Group>
+              </Group>
+              {vehicle.has_photo ? (
+                <img
+                  // photo_updated_at busts the cache so a replaced photo
+                  // renders immediately (the backend also sends no-store)
+                  src={`/api/v1/vehicles/${vehicle.id}/photo?t=${encodeURIComponent(vehicle.photo_updated_at ?? "")}`}
+                  alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    maxHeight: 280,
+                    objectFit: "contain",
+                    margin: "0 auto",
+                  }}
+                />
+              ) : (
+                <Text size="sm" c="dimmed" ta="center" py="md">
+                  No photo uploaded yet
+                </Text>
+              )}
+              <input
+                ref={photoFileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                style={{ display: "none" }}
+                onChange={handlePhotoFile}
+              />
+            </Stack>
+          </Card>
+        </div>
+      </div>
 
       <Card withBorder padding={0}>
         <Table>
