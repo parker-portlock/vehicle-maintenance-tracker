@@ -3,17 +3,27 @@ name: Release Dev
 on:
   pull_request_target:
     types: [closed]
+  # Manual trigger, e.g. to repeat a failed run:
+  #   gh workflow run release-dev.yml --ref dev
+  workflow_dispatch:
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    # Only run when a PR was actually merged into dev (closed includes unmerged PRs)
-    if: github.event.pull_request.merged && github.event.pull_request.base.ref == 'dev'
+    # Only run when a PR was actually merged into dev (closed includes unmerged PRs),
+    # or when triggered manually
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged && github.event.pull_request.base.ref == 'dev')
     permissions:
       contents: write
       packages: write
     steps:
+      # pull_request_target events check out the default branch (main) by
+      # default; this release must read VERSION and CHANGELOG.md from dev
       - uses: actions/checkout@v4
+        with:
+          ref: dev
 
       - name: Read version
         id: version
