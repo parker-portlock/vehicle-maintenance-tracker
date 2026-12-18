@@ -6,7 +6,7 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
-## [0.10.0]
+## [0.10.0-dev] - 2026-12-17
 
 ### Added
 - Vehicle detail: profile pane above the maintenance table with Year, Make, Model, Trim, Date Purchased, VIN, and Paint Code; the pane has an Edit button that switches it to edit mode, and Save returns it to profile mode with the changes stored
