@@ -11,6 +11,8 @@ class VehicleCreate(BaseModel):
     year: int = Field(ge=1886, le=2100)
     vin: str | None = Field(default=None, max_length=32)
     purchase_date: date | None = None
+    trim: str | None = Field(default=None, max_length=100)
+    paint_code: str | None = Field(default=None, max_length=20)
 
 
 class VehicleUpdate(BaseModel):
@@ -20,6 +22,8 @@ class VehicleUpdate(BaseModel):
     year: int | None = Field(default=None, ge=1886, le=2100)
     vin: str | None = Field(default=None, max_length=32)
     purchase_date: date | None = None
+    trim: str | None = Field(default=None, max_length=100)
+    paint_code: str | None = Field(default=None, max_length=20)
 
 
 class VehicleOut(BaseModel):
@@ -32,5 +36,9 @@ class VehicleOut(BaseModel):
     year: int
     vin: str | None
     purchase_date: date | None
+    trim: str | None
+    paint_code: str | None
+    has_photo: bool
+    photo_updated_at: datetime | None
     created_at: datetime
     updated_at: datetime

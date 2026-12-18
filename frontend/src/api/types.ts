@@ -6,6 +6,12 @@ export interface Vehicle {
   year: number;
   vin: string | null;
   purchase_date: string | null;
+  trim: string | null;
+  paint_code: string | null;
+  // Photo presence + timestamp. The image itself is fetched from
+  // /api/v1/vehicles/{id}/photo (photo_updated_at busts the cache on replace).
+  has_photo: boolean;
+  photo_updated_at: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -6,6 +6,18 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.10.0-dev] - 2026-12-17
+
+### Added
+- Vehicle detail: profile pane above the maintenance table with Year, Make, Model, Trim, Date Purchased, VIN, and Paint Code; the pane has an Edit button that switches it to edit mode, and Save returns it to profile mode with the changes stored
+- Vehicle detail: photo pane with one vehicle photo; upload, replace, or remove a JPEG, PNG, or WebP image (max 10 MB); the photo stores in the database
+
+### Changed
+- README upgrade steps: `docker compose up --build -d --force-recreate`; without `--force-recreate`, `podman-compose` reuses the running container and serves the old build after an image rebuild
+
+### Database
+- New `vehicles` columns: `trim` (nullable), `paint_code` (nullable), `photo` (BYTEA, nullable), `photo_content_type` (nullable), `photo_updated_at` (nullable)
+
 ## [0.9.0] - 2026-11-22
 
 ### Added
