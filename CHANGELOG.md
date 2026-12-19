@@ -6,6 +6,28 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.10.1] - 2026-12-18
+
+### Changed
+- Vehicle detail (mobile view): photo action buttons display icons only, with no text labels
+- Vehicle detail (mobile view): maintenance log entries take less space — reduced card padding and a narrower column label
+- Vehicle detail (mobile view): maintenance log entries collapse to Date and Task by default; a chevron button in the entry expands it to show the remaining fields
+
+### Security
+- Frontend: bump dependencies to patched versions to fix known vulnerabilities — react-router 7.18.8, vite 7.3.8, semver 6.3.2, source-map-js 1.3.0
+
+## [0.10.0-dev] - 2026-12-17
+
+### Added
+- Vehicle detail: profile pane above the maintenance table with Year, Make, Model, Trim, Date Purchased, VIN, and Paint Code; the pane has an Edit button that switches it to edit mode, and Save returns it to profile mode with the changes stored
+- Vehicle detail: photo pane with one vehicle photo; upload, replace, or remove a JPEG, PNG, or WebP image (max 10 MB); the photo stores in the database
+
+### Changed
+- README upgrade steps: `docker compose up --build -d --force-recreate`; without `--force-recreate`, `podman-compose` reuses the running container and serves the old build after an image rebuild
+
+### Database
+- New `vehicles` columns: `trim` (nullable), `paint_code` (nullable), `photo` (BYTEA, nullable), `photo_content_type` (nullable), `photo_updated_at` (nullable)
+
 ## [0.9.0] - 2026-11-22
 
 ### Added

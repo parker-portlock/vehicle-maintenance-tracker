@@ -75,10 +75,14 @@ Database migrations apply automatically when the app container starts.
    ```bash
    git pull
    ```
-3. Rebuild and restart:
+3. Rebuild and recreate the containers:
    ```bash
-   docker compose up --build -d
+   docker compose up --build -d --force-recreate
    ```
+   `--force-recreate` guarantees the running containers are replaced with
+   the new image. Without it, `podman-compose` (and `docker compose` when
+   it cannot detect the image change) reuses the existing container, so
+   the app keeps serving the old build even though the image rebuilt.
 4. Confirm the new version in the watermark next to the app title.
 
 **Dev channel**: stable releases are tagged `vX.Y.Z` (e.g. `v0.7.1`) and dev

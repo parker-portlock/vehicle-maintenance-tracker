@@ -32,10 +32,23 @@ export function useVehicleLogs(vehicleId: string) {
   });
 }
 
+// Create payload: the read-only photo fields are not sent, and the new
+// profile fields (trim/paint_code) are optional at creation time
+type VehicleCreateInput = Omit<
+  Vehicle,
+  | "id"
+  | "created_at"
+  | "updated_at"
+  | "has_photo"
+  | "photo_updated_at"
+  | "trim"
+  | "paint_code"
+> & Partial<Pick<Vehicle, "trim" | "paint_code">>;
+
 export function useCreateVehicle() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Omit<Vehicle, "id" | "created_at" | "updated_at">) =>
+    mutationFn: (data: VehicleCreateInput) =>
       apiFetch<Vehicle>("/api/v1/vehicles", {
         method: "POST",
         body: JSON.stringify(data),
@@ -62,11 +75,51 @@ export function useUpdateVehicle() {
       year?: number | null;
       vin?: string | null;
       purchase_date?: string | null;
+      trim?: string | null;
+      paint_code?: string | null;
     }) =>
       apiFetch<Vehicle>(`/api/v1/vehicles/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
       }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["vehicles"] }),
+  });
+}
+
+export function useUploadVehiclePhoto(vehicleId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    // FormData: let the browser set the multipart Content-Type + boundary
+    // (apiFetch would hardcode application/json)
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return fetch(`/api/v1/vehicles/${vehicleId}/photo`, {
+        method: "PUT",
+        body: form,
+      }).then(async (res) => {
+        if (!res.ok) {
+          let detail = `API error: ${res.status}`;
+          try {
+            const data = await res.json();
+            if (data.detail) detail = data.detail;
+          } catch {
+            // keep the default message
+          }
+          throw new Error(detail);
+        }
+        return res.json() as Promise<Vehicle>;
+      });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["vehicles"] }),
+  });
+}
+
+export function useDeleteVehiclePhoto(vehicleId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      fetch(`/api/v1/vehicles/${vehicleId}/photo`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["vehicles"] }),
   });
 }
