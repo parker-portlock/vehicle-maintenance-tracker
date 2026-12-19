@@ -6,6 +6,12 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.10.1] - 2026-12-18
+
+### Changed
+- Vehicle detail (mobile view): photo action buttons display icons only, with no text labels
+- Vehicle detail (mobile view): maintenance log entries take less space — reduced card padding and a narrower column label
+
 ## [0.10.0-dev] - 2026-12-17
 
 ### Added

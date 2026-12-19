@@ -17,6 +17,7 @@ import type { LogPartRef, MaintenanceLog, Part } from "../api/types";
 import SpendChart from "../components/SpendChart";
 import SortableTh from "../components/SortableTh";
 import { sortRows, useTableSort } from "../hooks/useTableSort";
+import { useMobileMode } from "../hooks/useMobileMode";
 import { useUnits } from "../hooks/useUnits";
 import { formatCapacity, formatDistance, toMiles, unitLabel, type CapacityType } from "../utils/units";
 import { downloadCsv, downloadPdf, sanitizeFileName } from "../utils/exportLogs";
@@ -31,6 +32,9 @@ export default function VehicleDetail() {
   const deleteLog = useDeleteLog(id!);
   const createTask = useCreateTask();
   const { data: parts } = useParts();
+  // Mobile-friendly view (the app-shell toggle, same localStorage key as
+  // App.tsx). In mobile view the photo action buttons are icon-only.
+  const { isMobile } = useMobileMode();
 
   // --- Profile pane (edit/save in place) and photo pane -------------------
   const [editingProfile, setEditingProfile] = useState(false);
@@ -380,7 +384,8 @@ export default function VehicleDetail() {
   // -----------------------------------------------------------------------
 
   return (
-    <Stack gap="lg">
+    // vmt-vehicle-detail: scope for page-specific mobile rules in mobile.css
+    <Stack gap="lg" className="vmt-vehicle-detail">
       <Group justify="space-between">
         <div>
           <Title order={2}>
@@ -518,13 +523,17 @@ export default function VehicleDetail() {
                       variant="subtle"
                       color="red"
                       leftSection={<IconTrash size={14} />}
+                      aria-label="Remove photo"
+                      title="Remove photo"
                       onClick={() => {
                         if (confirm("Remove the vehicle photo?")) {
                           deletePhoto.mutate();
                         }
                       }}
                     >
-                      Remove
+                      {/* Mobile view: icon only (no text label); the action
+                          stays reachable via aria-label/title */}
+                      {isMobile ? null : "Remove"}
                     </Button>
                   )}
                   <Button
@@ -532,9 +541,11 @@ export default function VehicleDetail() {
                     variant="light"
                     loading={uploadPhoto.isPending}
                     leftSection={<IconUpload size={14} />}
+                    aria-label={vehicle.has_photo ? "Replace photo" : "Upload photo"}
+                    title={vehicle.has_photo ? "Replace photo" : "Upload photo"}
                     onClick={() => photoFileRef.current?.click()}
                   >
-                    {vehicle.has_photo ? "Replace Photo" : "Upload Photo"}
+                    {isMobile ? null : vehicle.has_photo ? "Replace Photo" : "Upload Photo"}
                   </Button>
                 </Group>
               </Group>
