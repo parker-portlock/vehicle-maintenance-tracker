@@ -5,7 +5,7 @@ import {
   NumberInput, Select, Stack, Table, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import {
-  IconCheck, IconDownload, IconEdit, IconFileSpreadsheet, IconFileText, IconPlus, IconTrash, IconUpload, IconX,
+  IconCheck, IconChevronDown, IconChevronUp, IconDownload, IconEdit, IconFileSpreadsheet, IconFileText, IconPlus, IconTrash, IconUpload, IconX,
 } from "@tabler/icons-react";
 import { useForm } from "@mantine/form";
 import { DatePickerInput } from "@mantine/dates";
@@ -111,6 +111,17 @@ export default function VehicleDetail() {
   const { units } = useUnits();
   const [opened, setOpened] = useState(false);
   const [editingLog, setEditingLog] = useState<MaintenanceLog | null>(null);
+
+  // Mobile view: log cards start collapsed to Date + Task; the chevron in
+  // the actions row expands an entry to reveal the remaining fields.
+  const [expandedLogs, setExpandedLogs] = useState<ReadonlySet<string>>(new Set());
+  const toggleExpandedLog = (id: string) =>
+    setExpandedLogs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   // Inventory parts used in this log (managed outside the Mantine form)
   const [selectedParts, setSelectedParts] = useState<LogPartRef[]>([]);
@@ -591,7 +602,14 @@ export default function VehicleDetail() {
           </Table.Thead>
           <Table.Tbody>
             {displayedLogs.map((log) => (
-              <Table.Tr key={log.id}>
+              <Table.Tr
+                key={log.id}
+                // Collapsed state is only rendered in mobile view (see
+                // .vmt-log-collapsed rules in mobile.css)
+                className={
+                  isMobile && !expandedLogs.has(log.id) ? "vmt-log-collapsed" : undefined
+                }
+              >
                 <Table.Td data-label="Date">{log.performed_on}</Table.Td>
                 <Table.Td data-label="Task">{log.task.name}</Table.Td>
                 <Table.Td data-label={unitLabel(units)}>{formatDistance(log.mileage, units)?.toLocaleString()}</Table.Td>
@@ -611,23 +629,43 @@ export default function VehicleDetail() {
                 </Table.Td>
                 <Table.Td data-label="Notes">{log.notes}</Table.Td>
                 <Table.Td data-label="">
-                  <Group justify="flex-end">
-                    <ActionIcon
-                      variant="light"
-                      color="blue"
-                      onClick={() => openEdit(log)}
-                      aria-label={`Edit ${log.task.name} log`}
-                    >
-                      <IconEdit size={16} />
-                    </ActionIcon>
-                    <ActionIcon
-                      variant="light"
-                      color="red"
-                      onClick={() => handleDeleteLog(log)}
-                      aria-label={`Delete ${log.task.name} log`}
-                    >
-                      <IconTrash size={16} />
-                    </ActionIcon>
+                  <Group justify={isMobile ? "space-between" : "flex-end"}>
+                    {isMobile && (
+                      // Expand/collapse control: mobile view only
+                      <ActionIcon
+                        variant="subtle"
+                        title={expandedLogs.has(log.id) ? "Collapse" : "Expand"}
+                        aria-label={
+                          expandedLogs.has(log.id) ? "Collapse log details" : "Expand log details"
+                        }
+                        aria-expanded={expandedLogs.has(log.id)}
+                        onClick={() => toggleExpandedLog(log.id)}
+                      >
+                        {expandedLogs.has(log.id) ? (
+                          <IconChevronUp size={16} />
+                        ) : (
+                          <IconChevronDown size={16} />
+                        )}
+                      </ActionIcon>
+                    )}
+                    <Group gap="xs">
+                      <ActionIcon
+                        variant="light"
+                        color="blue"
+                        onClick={() => openEdit(log)}
+                        aria-label={`Edit ${log.task.name} log`}
+                      >
+                        <IconEdit size={16} />
+                      </ActionIcon>
+                      <ActionIcon
+                        variant="light"
+                        color="red"
+                        onClick={() => handleDeleteLog(log)}
+                        aria-label={`Delete ${log.task.name} log`}
+                      >
+                        <IconTrash size={16} />
+                      </ActionIcon>
+                    </Group>
                   </Group>
                 </Table.Td>
               </Table.Tr>

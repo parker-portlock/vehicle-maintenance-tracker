@@ -11,6 +11,7 @@ check it before upgrading (see "Upgrading" in the README).
 ### Changed
 - Vehicle detail (mobile view): photo action buttons display icons only, with no text labels
 - Vehicle detail (mobile view): maintenance log entries take less space — reduced card padding and a narrower column label
+- Vehicle detail (mobile view): maintenance log entries collapse to Date and Task by default; a chevron button in the entry expands it to show the remaining fields
 
 ## [0.10.0-dev] - 2026-12-17
 
