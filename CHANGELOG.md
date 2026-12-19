@@ -6,6 +6,16 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.10.1] - 2026-12-18
+
+### Changed
+- Vehicle detail (mobile view): photo action buttons display icons only, with no text labels
+- Vehicle detail (mobile view): maintenance log entries take less space — reduced card padding and a narrower column label
+- Vehicle detail (mobile view): maintenance log entries collapse to Date and Task by default; a chevron button in the entry expands it to show the remaining fields
+
+### Security
+- Frontend: bump dependencies to patched versions to fix known vulnerabilities — react-router 7.18.8, vite 7.3.8, semver 6.3.2, source-map-js 1.3.0
+
 ## [0.10.0-dev] - 2026-12-17
 
 ### Added

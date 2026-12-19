@@ -5,7 +5,7 @@ import {
   NumberInput, Select, Stack, Table, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import {
-  IconCheck, IconDownload, IconEdit, IconFileSpreadsheet, IconFileText, IconPlus, IconTrash, IconUpload, IconX,
+  IconCheck, IconChevronDown, IconChevronUp, IconDownload, IconEdit, IconFileSpreadsheet, IconFileText, IconPlus, IconTrash, IconUpload, IconX,
 } from "@tabler/icons-react";
 import { useForm } from "@mantine/form";
 import { DatePickerInput } from "@mantine/dates";
@@ -17,6 +17,7 @@ import type { LogPartRef, MaintenanceLog, Part } from "../api/types";
 import SpendChart from "../components/SpendChart";
 import SortableTh from "../components/SortableTh";
 import { sortRows, useTableSort } from "../hooks/useTableSort";
+import { useMobileMode } from "../hooks/useMobileMode";
 import { useUnits } from "../hooks/useUnits";
 import { formatCapacity, formatDistance, toMiles, unitLabel, type CapacityType } from "../utils/units";
 import { downloadCsv, downloadPdf, sanitizeFileName } from "../utils/exportLogs";
@@ -31,6 +32,9 @@ export default function VehicleDetail() {
   const deleteLog = useDeleteLog(id!);
   const createTask = useCreateTask();
   const { data: parts } = useParts();
+  // Mobile-friendly view (the app-shell toggle, same localStorage key as
+  // App.tsx). In mobile view the photo action buttons are icon-only.
+  const { isMobile } = useMobileMode();
 
   // --- Profile pane (edit/save in place) and photo pane -------------------
   const [editingProfile, setEditingProfile] = useState(false);
@@ -107,6 +111,17 @@ export default function VehicleDetail() {
   const { units } = useUnits();
   const [opened, setOpened] = useState(false);
   const [editingLog, setEditingLog] = useState<MaintenanceLog | null>(null);
+
+  // Mobile view: log cards start collapsed to Date + Task; the chevron in
+  // the actions row expands an entry to reveal the remaining fields.
+  const [expandedLogs, setExpandedLogs] = useState<ReadonlySet<string>>(new Set());
+  const toggleExpandedLog = (id: string) =>
+    setExpandedLogs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   // Inventory parts used in this log (managed outside the Mantine form)
   const [selectedParts, setSelectedParts] = useState<LogPartRef[]>([]);
@@ -380,7 +395,8 @@ export default function VehicleDetail() {
   // -----------------------------------------------------------------------
 
   return (
-    <Stack gap="lg">
+    // vmt-vehicle-detail: scope for page-specific mobile rules in mobile.css
+    <Stack gap="lg" className="vmt-vehicle-detail">
       <Group justify="space-between">
         <div>
           <Title order={2}>
@@ -518,13 +534,17 @@ export default function VehicleDetail() {
                       variant="subtle"
                       color="red"
                       leftSection={<IconTrash size={14} />}
+                      aria-label="Remove photo"
+                      title="Remove photo"
                       onClick={() => {
                         if (confirm("Remove the vehicle photo?")) {
                           deletePhoto.mutate();
                         }
                       }}
                     >
-                      Remove
+                      {/* Mobile view: icon only (no text label); the action
+                          stays reachable via aria-label/title */}
+                      {isMobile ? null : "Remove"}
                     </Button>
                   )}
                   <Button
@@ -532,9 +552,11 @@ export default function VehicleDetail() {
                     variant="light"
                     loading={uploadPhoto.isPending}
                     leftSection={<IconUpload size={14} />}
+                    aria-label={vehicle.has_photo ? "Replace photo" : "Upload photo"}
+                    title={vehicle.has_photo ? "Replace photo" : "Upload photo"}
                     onClick={() => photoFileRef.current?.click()}
                   >
-                    {vehicle.has_photo ? "Replace Photo" : "Upload Photo"}
+                    {isMobile ? null : vehicle.has_photo ? "Replace Photo" : "Upload Photo"}
                   </Button>
                 </Group>
               </Group>
@@ -580,7 +602,14 @@ export default function VehicleDetail() {
           </Table.Thead>
           <Table.Tbody>
             {displayedLogs.map((log) => (
-              <Table.Tr key={log.id}>
+              <Table.Tr
+                key={log.id}
+                // Collapsed state is only rendered in mobile view (see
+                // .vmt-log-collapsed rules in mobile.css)
+                className={
+                  isMobile && !expandedLogs.has(log.id) ? "vmt-log-collapsed" : undefined
+                }
+              >
                 <Table.Td data-label="Date">{log.performed_on}</Table.Td>
                 <Table.Td data-label="Task">{log.task.name}</Table.Td>
                 <Table.Td data-label={unitLabel(units)}>{formatDistance(log.mileage, units)?.toLocaleString()}</Table.Td>
@@ -600,23 +629,43 @@ export default function VehicleDetail() {
                 </Table.Td>
                 <Table.Td data-label="Notes">{log.notes}</Table.Td>
                 <Table.Td data-label="">
-                  <Group justify="flex-end">
-                    <ActionIcon
-                      variant="light"
-                      color="blue"
-                      onClick={() => openEdit(log)}
-                      aria-label={`Edit ${log.task.name} log`}
-                    >
-                      <IconEdit size={16} />
-                    </ActionIcon>
-                    <ActionIcon
-                      variant="light"
-                      color="red"
-                      onClick={() => handleDeleteLog(log)}
-                      aria-label={`Delete ${log.task.name} log`}
-                    >
-                      <IconTrash size={16} />
-                    </ActionIcon>
+                  <Group justify={isMobile ? "space-between" : "flex-end"}>
+                    {isMobile && (
+                      // Expand/collapse control: mobile view only
+                      <ActionIcon
+                        variant="subtle"
+                        title={expandedLogs.has(log.id) ? "Collapse" : "Expand"}
+                        aria-label={
+                          expandedLogs.has(log.id) ? "Collapse log details" : "Expand log details"
+                        }
+                        aria-expanded={expandedLogs.has(log.id)}
+                        onClick={() => toggleExpandedLog(log.id)}
+                      >
+                        {expandedLogs.has(log.id) ? (
+                          <IconChevronUp size={16} />
+                        ) : (
+                          <IconChevronDown size={16} />
+                        )}
+                      </ActionIcon>
+                    )}
+                    <Group gap="xs">
+                      <ActionIcon
+                        variant="light"
+                        color="blue"
+                        onClick={() => openEdit(log)}
+                        aria-label={`Edit ${log.task.name} log`}
+                      >
+                        <IconEdit size={16} />
+                      </ActionIcon>
+                      <ActionIcon
+                        variant="light"
+                        color="red"
+                        onClick={() => handleDeleteLog(log)}
+                        aria-label={`Delete ${log.task.name} log`}
+                      >
+                        <IconTrash size={16} />
+                      </ActionIcon>
+                    </Group>
                   </Group>
                 </Table.Td>
               </Table.Tr>

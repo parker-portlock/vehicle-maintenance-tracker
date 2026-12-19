@@ -97,3 +97,34 @@
   min-width: 34px;
   min-height: 34px;
 }
+
+/* --- Vehicle detail page (mobile): compact log cards ---------------------- */
+/* Each maintenance log entry renders tighter than the app-wide card defaults:
+   smaller card gaps/padding, a narrower column label, and tighter cell
+   padding. Scoped to `.vmt-vehicle-detail` so other pages' tables keep the
+   default spacing. */
+.vmt-app-mobile .vmt-vehicle-detail tbody > tr {
+  margin-bottom: 8px;
+  padding: 2px 10px;
+}
+
+.vmt-app-mobile .vmt-vehicle-detail td {
+  --mlabel-w: 96px;
+  padding: 5px 0 5px calc(var(--mlabel-w) + 10px);
+}
+
+.vmt-app-mobile .vmt-vehicle-detail td::before {
+  top: 5px;
+}
+
+/* Collapsed log cards (mobile): show only Date, Task, and the actions row
+   (the chevron in it expands the entry). The remaining cells are hidden. */
+.vmt-app-mobile .vmt-vehicle-detail tr.vmt-log-collapsed td:not([data-label="Date"]):not([data-label="Task"]):not([data-label=""]) {
+  display: none;
+}
+
+/* Drop the dashed separator under the last visible cell (Task) so the
+   collapsed card reads as a single row. */
+.vmt-app-mobile .vmt-vehicle-detail tr.vmt-log-collapsed td[data-label="Task"] {
+  border-bottom: none;
+}
