@@ -2,7 +2,7 @@
 
 Third-party software used by **vehicle-maintenance-tracker** and the licenses under which it is provided.
 
-- Generated: 2026-10-22
+- Generated: 2026-12-19
 - Pinned versions: `frontend/package-lock.json`, `backend/requirements.lock`, `backend/requirements-dev.lock`
 
 ## 1. Platform and runtime software
@@ -33,7 +33,7 @@ Third-party software used by **vehicle-maintenance-tracker** and the licenses un
 | `jspdf-autotable` | `5.0.9` | MIT |
 | `react` | `18.3.1` | MIT |
 | `react-dom` | `18.3.1` | MIT |
-| `react-router-dom` | `7.18.3` | MIT |
+| `react-router-dom` | `7.18.8` | MIT |
 
 ### 2.2 Direct development dependencies
 
@@ -43,7 +43,7 @@ Third-party software used by **vehicle-maintenance-tracker** and the licenses un
 | `@types/react-dom` | `18.3.7` | MIT |
 | `@vitejs/plugin-react` | `4.7.0` | MIT |
 | `typescript` | `5.9.3` | Apache-2.0 |
-| `vite` | `7.3.6` | MIT |
+| `vite` | `7.3.8` | MIT |
 
 ### 2.3 Transitive runtime dependencies
 
@@ -83,13 +83,13 @@ Third-party software used by **vehicle-maintenance-tracker** and the licenses un
 | `react-number-format` | `5.4.5` | MIT |
 | `react-remove-scroll` | `2.7.2` | MIT |
 | `react-remove-scroll-bar` | `2.3.8` | MIT |
-| `react-router` | `7.18.3` | MIT |
+| `react-router` | `7.18.8` | MIT |
 | `react-style-singleton` | `2.2.3` | MIT |
 | `react-textarea-autosize` | `8.5.9` | MIT |
 | `regenerator-runtime` | `0.13.11` | MIT |
 | `rgbcolor` | `1.0.1` | (MIT OR SEE LICENSE IN FEEL-FREE.md) |
 | `scheduler` | `0.23.2` | MIT |
-| `set-cookie-parser` | `2.7.2` | MIT |
+| `set-cookie-parser` | `2.7.3` | MIT |
 | `stackblur-canvas` | `2.7.0` | MIT |
 | `svg-pathdata` | `6.0.3` | MIT |
 | `tabbable` | `6.5.0` | MIT |
@@ -214,8 +214,8 @@ Third-party software used by **vehicle-maintenance-tracker** and the licenses un
 | `postcss` | `8.5.28` | MIT |
 | `react-refresh` | `0.17.0` | MIT |
 | `rollup` | `4.63.1` | MIT |
-| `semver` | `6.3.1` | ISC |
-| `source-map-js` | `1.2.1` | BSD-3-Clause |
+| `semver` | `6.3.2` | ISC |
+| `source-map-js` | `1.3.0` | BSD-3-Clause |
 | `tinyglobby` | `0.2.17` | MIT |
 | `update-browserslist-db` | `1.3.2` | MIT |
 | `yallist` | `3.1.1` | ISC |
