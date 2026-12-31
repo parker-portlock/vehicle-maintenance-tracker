@@ -30,6 +30,7 @@ def test_backup_export_returns_full_database_file():
         "attachments",
         "parts",
         "log_parts",
+        "log_tasks",
     }
     assert set(payload["tables"].keys()) == expected_tables
 

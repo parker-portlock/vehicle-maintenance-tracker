@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import {
-  ActionIcon, Badge, Button, Card, Group, Loader, Menu, Modal, NativeSelect,
+  ActionIcon, Badge, Button, Card, Group, Loader, Menu, Modal,
   NumberInput, Select, Stack, Table, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import {
@@ -129,6 +129,11 @@ export default function VehicleDetail() {
   const [partToAdd, setPartToAdd] = useState<string | null>(null);
   const [partQty, setPartQty] = useState<number>(1);
 
+  // All task names on a log, comma-separated (used in the table, export,
+  // and the delete confirmation)
+  const taskNames = (log: MaintenanceLog): string =>
+    log.tasks.map((t) => t.name).join(", ");
+
   const partById = new Map<string, Part>((parts ?? []).map((p) => [p.id, p]));
   // Append a part's capacity in the current unit (e.g. " 1L"), or "" when the
   // part has no capacity/unit set.
@@ -145,10 +150,11 @@ export default function VehicleDetail() {
 
   const form = useForm({
     initialValues: {
-      task_id: "", mileage: 0, performed_on: null as Date | null,
+      task_ids: [] as string[], mileage: 0, performed_on: null as Date | null,
       cost: "", labor_cost: "", notes: "",
     },
     validate: {
+      task_ids: (value) => (value.length ? null : "Select at least one task"),
       performed_on: (value) => (value == null ? "Select the date performed" : null),
     },
   });
@@ -176,7 +182,7 @@ export default function VehicleDetail() {
       case "date":
         return log.performed_on;
       case "task":
-        return log.task.name;
+        return taskNames(log);
       case "mileage":
         return log.mileage;
       case "partsCost":
@@ -260,7 +266,7 @@ export default function VehicleDetail() {
   const openEdit = (log: MaintenanceLog) => {
     setEditingLog(log);
     form.setValues({
-      task_id: log.task.id,
+      task_ids: log.tasks.map((t) => t.id),
       // Show the mileage reading in the user's current unit (stored as miles)
       mileage: formatDistance(log.mileage, units) ?? log.mileage,
       performed_on: dayjs(log.performed_on).toDate(),
@@ -279,7 +285,7 @@ export default function VehicleDetail() {
   const handleDeleteLog = (log: MaintenanceLog) => {
     if (
       confirm(
-        `Delete this "${log.task.name}" log?\n\nParts used in this log will be returned to inventory.`
+        `Delete this "${taskNames(log)}" log?\n\nParts used in this log will be returned to inventory.`
       )
     ) {
       deleteLog.mutate(log.id);
@@ -290,24 +296,27 @@ export default function VehicleDetail() {
     if (!values.performed_on) return;
     // DatePickerInput stores a plain JS Date in the form; dayjs() normalizes Date/Dayjs/string
     const performedOn = dayjs(values.performed_on).format("YYYY-MM-DD");
-    let task_id = values.task_id;
-    // "new:<name>" is the create-new-task option - this will be handled by the backend
-    if (task_id && task_id.startsWith("new:")) {
-      const name = task_id.slice(4);
-      const task = await createTask.mutateAsync({ name });
-      task_id = task.id;
-    }
-    
-    // Validate that we have a proper task_id
-    if (!task_id) {
-      alert("Please select a valid task before submitting");
+    if (!values.task_ids.length) {
+      alert("Select at least one task before submitting");
       return;
     }
-    
+    // "new:<name>" entries are create-new-task options: create the task
+    // first, then use its id in the log payload
+    const taskIds: string[] = [];
+    for (const value of values.task_ids) {
+      if (value.startsWith("new:")) {
+        const name = value.slice(4);
+        const task = await createTask.mutateAsync({ name });
+        taskIds.push(task.id);
+      } else {
+        taskIds.push(value);
+      }
+    }
+
     if (editingLog) {
       await updateLog.mutateAsync({
         logId: editingLog.id,
-        task_id,
+        task_ids: taskIds,
         // Convert the mileage reading back to miles (the stored unit)
         mileage: Math.round(toMiles(values.mileage, units)),
         performed_on: performedOn,
@@ -321,7 +330,7 @@ export default function VehicleDetail() {
       });
     } else {
       await createLog.mutateAsync({
-        task_id,
+        task_ids: taskIds,
         mileage: Math.round(toMiles(values.mileage, units)),
         performed_on: performedOn,
         cost: values.cost ? Number(values.cost) : undefined,
@@ -360,7 +369,7 @@ export default function VehicleDetail() {
 
   const logRowForExport = (log: MaintenanceLog): string[] => [
     log.performed_on,
-    log.task.name,
+    taskNames(log),
     formatDistance(log.mileage, units)?.toLocaleString() ?? "",
     logPartsTotal(log) > 0 ? `$${logPartsTotal(log).toFixed(2)}` : "—",
     log.labor_cost != null ? `$${Number(log.labor_cost).toFixed(2)}` : "—",
@@ -611,7 +620,7 @@ export default function VehicleDetail() {
                 }
               >
                 <Table.Td data-label="Date">{log.performed_on}</Table.Td>
-                <Table.Td data-label="Task">{log.task.name}</Table.Td>
+                <Table.Td data-label="Task">{taskNames(log)}</Table.Td>
                 <Table.Td data-label={unitLabel(units)}>{formatDistance(log.mileage, units)?.toLocaleString()}</Table.Td>
                 <Table.Td data-label="Parts Cost">{logPartsTotal(log) > 0 ? `$${logPartsTotal(log).toFixed(2)}` : "—"}</Table.Td>
                 <Table.Td data-label="Labor Cost">{log.labor_cost ? `$${Number(log.labor_cost).toFixed(2)}` : "—"}</Table.Td>
@@ -653,7 +662,7 @@ export default function VehicleDetail() {
                         variant="light"
                         color="blue"
                         onClick={() => openEdit(log)}
-                        aria-label={`Edit ${log.task.name} log`}
+                        aria-label={`Edit ${taskNames(log)} log`}
                       >
                         <IconEdit size={16} />
                       </ActionIcon>
@@ -661,7 +670,7 @@ export default function VehicleDetail() {
                         variant="light"
                         color="red"
                         onClick={() => handleDeleteLog(log)}
-                        aria-label={`Delete ${log.task.name} log`}
+                        aria-label={`Delete ${taskNames(log)} log`}
                       >
                         <IconTrash size={16} />
                       </ActionIcon>
@@ -692,17 +701,21 @@ export default function VehicleDetail() {
       >
         <form onSubmit={submit}>
           <Stack gap="sm">
-            <NativeSelect
+            <Select
               required
-              label="Task"
+              label="Tasks"
+              placeholder="Select one or more tasks"
+              multiple
+              searchable
+              clearable
               data={[
-                { value: "", label: "Select a task" },
                 ...taskOptions,
                 ...["Oil Change", "Tire Rotation", "Chain Lube", "Brake Service"]
                   .filter((n) => !tasks?.some((t) => t.name === n))
                   .map((n) => ({ value: `new:${n}`, label: `+ New: ${n}` })),
               ]}
-              {...form.getInputProps("task_id")}
+              nothingFoundMessage="No tasks found"
+              {...form.getInputProps("task_ids")}
             />
             <NumberInput required label={`Mileage (${unitLabel(units)})`} min={0} {...form.getInputProps("mileage")} />
             <DatePickerInput

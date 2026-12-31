@@ -42,7 +42,7 @@ def test_update_log_clears_costs_when_null():
 
     log = client.post(
         f"/api/v1/vehicles/{vehicle['id']}/logs",
-        json={"task_id": task["id"], "mileage": 10000,
+        json={"task_ids": [task["id"]], "mileage": 10000,
               "performed_on": "2026-10-20",
               "cost": 42.5, "labor_cost": 10.0},
     )

@@ -42,7 +42,11 @@ export interface LogPartRef {
 export interface MaintenanceLog {
   id: string;
   vehicle_id: string;
-  task: MaintenanceTask;
+  // All tasks performed in this log (e.g. an oil change and a tire rotation
+  // at the same visit), sorted by name.
+  tasks: MaintenanceTask[];
+  // First task (alphabetical); kept for backwards compatibility.
+  task: MaintenanceTask | null;
   mileage: number;
   performed_on: string;
   cost: number | null;

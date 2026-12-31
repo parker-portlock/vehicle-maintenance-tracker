@@ -137,8 +137,8 @@ export function useCreateLog(vehicleId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: {
-      task_id?: string;
-      task_name?: string;
+      // The tasks performed in this log (one or more)
+      task_ids: string[];
       mileage: number;
       performed_on: string;
       cost?: number;
@@ -166,7 +166,8 @@ export function useUpdateLog(vehicleId: string) {
       ...data
     }: {
       logId: string;
-      task_id?: string;
+      // Replaces the log's full task set when provided (at least one)
+      task_ids?: string[];
       mileage?: number;
       performed_on?: string;
       cost?: number | null;
