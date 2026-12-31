@@ -6,6 +6,18 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [Unreleased]
+
+### Added
+- Maintenance logs can record multiple tasks performed at the same time (e.g. an oil change and a tire rotation); the log form allows selecting several tasks
+- Vehicle list page: small cards with the vehicle photo, name, type, and quick actions, in a responsive grid (one column on phones, up to four on wide desktops)
+
+### Changed
+- API: log creation and update accept `task_ids` (a list of task ids) and log responses return a `tasks` list; the legacy `task_id` on creation and the singular `task` on responses still work
+
+### Database
+- New `log_tasks` association table links `maintenance_logs` to `maintenance_tasks`; populated from `maintenance_logs.task_id`, which is then dropped
+
 ## [0.10.1] - 2026-12-18
 
 ### Changed
