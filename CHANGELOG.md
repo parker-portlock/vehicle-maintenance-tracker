@@ -6,7 +6,7 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
-## [0.11.0] - 2026-12-31
+## [0.11.0] - 2027-01-01
 
 ### Added
 - Next-due tracking: set a mileage or month interval on a task, and the app shows when it is next due and flags anything overdue (by days or miles)
