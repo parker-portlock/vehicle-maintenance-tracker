@@ -13,10 +13,6 @@ check it before upgrading (see "Upgrading" in the README).
 - New endpoints: `GET /api/v1/vehicles/{id}/next-due` (per vehicle, with a per-task breakdown) and `GET /api/v1/vehicles/next-due` (garage, sorted earliest first)
 - Dashboard: "Next Maintenance Due" widget listing one top due item per vehicle (task, due date/mileage, and an Overdue / Due soon / Scheduled badge — overdue badges show the amount over, e.g. "Overdue by 12 days" or "Overdue by 500 mi")
 - Vehicle info page: "Next Maintenance Due" widget below the profile and photo panes with a per-task table (last performed, next due date, next due mileage, status — overdue badges show the amount over, e.g. "Overdue by 12 days" or "Overdue by 500 mi")
-
-## [0.11.0] - 2026-12-31
-
-### Added
 - Maintenance logs can record multiple tasks performed at the same time (e.g. an oil change and a tire rotation); the log form allows selecting several tasks
 - Vehicle list page: small cards with the vehicle photo, name, type, and quick actions, in a responsive grid (one column on phones, up to four on wide desktops)
 
