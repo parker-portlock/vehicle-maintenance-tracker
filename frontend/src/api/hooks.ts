@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./client";
-import type { MaintenanceLog, MaintenanceTask, Vehicle, Part, LogPartRef } from "./types";
+import type { MaintenanceLog, MaintenanceTask, Vehicle, Part, LogPartRef, VehicleNextDue } from "./types";
 
 export function useVehicles() {
   return useQuery({
@@ -14,6 +14,21 @@ export function useVehicle(id: string) {
     queryKey: ["vehicles", id],
     queryFn: () => apiFetch<Vehicle>(`/api/v1/vehicles/${id}`),
     enabled: !!id,
+  });
+}
+
+export function useVehicleNextDue(vehicleId: string) {
+  return useQuery({
+    queryKey: ["vehicles", vehicleId, "next-due"],
+    queryFn: () => apiFetch<VehicleNextDue>(`/api/v1/vehicles/${vehicleId}/next-due`),
+    enabled: !!vehicleId,
+  });
+}
+
+export function useGarageNextDue() {
+  return useQuery({
+    queryKey: ["vehicles", "next-due"],
+    queryFn: () => apiFetch<VehicleNextDue[]>("/api/v1/vehicles/next-due"),
   });
 }
 
@@ -137,8 +152,8 @@ export function useCreateLog(vehicleId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: {
-      task_id?: string;
-      task_name?: string;
+      // The tasks performed in this log (one or more)
+      task_ids: string[];
       mileage: number;
       performed_on: string;
       cost?: number;
@@ -152,6 +167,9 @@ export function useCreateLog(vehicleId: string) {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["vehicles", vehicleId, "logs"] });
+      // A new log moves the task's next due date forward
+      qc.invalidateQueries({ queryKey: ["vehicles", vehicleId, "next-due"] });
+      qc.invalidateQueries({ queryKey: ["vehicles", "next-due"] });
       // Parts used in the log decrement inventory, so refresh the parts list
       qc.invalidateQueries({ queryKey: ["parts"] });
     },
@@ -166,7 +184,8 @@ export function useUpdateLog(vehicleId: string) {
       ...data
     }: {
       logId: string;
-      task_id?: string;
+      // Replaces the log's full task set when provided (at least one)
+      task_ids?: string[];
       mileage?: number;
       performed_on?: string;
       cost?: number | null;
@@ -180,6 +199,9 @@ export function useUpdateLog(vehicleId: string) {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["vehicles", vehicleId, "logs"] });
+      // Log edits move the task's next due date
+      qc.invalidateQueries({ queryKey: ["vehicles", vehicleId, "next-due"] });
+      qc.invalidateQueries({ queryKey: ["vehicles", "next-due"] });
       // Parts used in the log change inventory, so refresh the parts list
       qc.invalidateQueries({ queryKey: ["parts"] });
     },
@@ -193,6 +215,9 @@ export function useDeleteLog(vehicleId: string) {
       fetch(`/api/v1/logs/${logId}`, { method: "DELETE" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["vehicles", vehicleId, "logs"] });
+      // Deleting a log may move the task's next due date back
+      qc.invalidateQueries({ queryKey: ["vehicles", vehicleId, "next-due"] });
+      qc.invalidateQueries({ queryKey: ["vehicles", "next-due"] });
       // Deleting a log returns its parts to inventory, so refresh the parts list
       qc.invalidateQueries({ queryKey: ["parts"] });
     },

@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.models.log_task import log_tasks
 
 
 class MaintenanceLog(Base):
@@ -18,9 +19,8 @@ class MaintenanceLog(Base):
     vehicle_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("vehicles.id"), nullable=False
     )
-    task_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("maintenance_tasks.id"), nullable=False
-    )
+    # A log covers one or more tasks (see the log_tasks association table);
+    # they are reachable via the ``tasks`` relationship below.
     mileage: Mapped[int] = mapped_column(Integer, nullable=False)
     notes: Mapped[str | None] = mapped_column(String)
     performed_on: Mapped[date] = mapped_column(Date, nullable=False)
@@ -31,7 +31,13 @@ class MaintenanceLog(Base):
     )
 
     vehicle = relationship("Vehicle", back_populates="maintenance_logs")
-    task = relationship("MaintenanceTask", back_populates="maintenance_logs")
+    tasks = relationship(
+        "MaintenanceTask",
+        secondary=log_tasks,
+        back_populates="logs",
+        order_by="MaintenanceTask.name",
+        lazy="selectin",
+    )
     attachments = relationship("Attachment", back_populates="log", cascade="all, delete-orphan")
     parts_used = relationship(
         "LogPart",
@@ -39,3 +45,12 @@ class MaintenanceLog(Base):
         cascade="all, delete-orphan",
         lazy="selectin",
     )
+
+    @property
+    def task(self):
+        """First task on the log (alphabetical).
+
+        Kept for API backwards compatibility with clients that still read
+        the singular ``task`` field; new clients use ``tasks``.
+        """
+        return self.tasks[0] if self.tasks else None

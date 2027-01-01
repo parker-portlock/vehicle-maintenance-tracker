@@ -43,7 +43,10 @@ startup, so no separate migration step is needed.
 
 Create a vehicle, add a task, and log maintenance. Add parts to the inventory
 and link them to a log (stock decreases by the amount used). Open a vehicle to
-see its maintenance logs and the spending-trends graph.
+see its maintenance logs and the spending-trends graph. Set a mileage or month
+interval on a task and the app tracks when it is next due: the dashboard lists
+each vehicle's top due item, and the vehicle page shows a per-task breakdown,
+with overdue items flagged (and by how much).
 
 ## Options
 

@@ -5,7 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import MaintenanceTask, MaintenanceLog
+from app.models import MaintenanceTask
+from app.models.log_task import log_tasks
 from app.schemas.maintenance_task import TaskCreate, TaskUpdate, TaskOut
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -52,7 +53,7 @@ def delete_task(task_id: UUID, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Task not found")
 
     referenced = db.scalar(
-        select(MaintenanceLog.id).where(MaintenanceLog.task_id == task_id).limit(1)
+        select(log_tasks.c.log_id).where(log_tasks.c.task_id == task_id).limit(1)
     )
     if referenced:
         raise HTTPException(

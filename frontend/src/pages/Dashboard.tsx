@@ -1,9 +1,11 @@
 import { Card, Grid, Loader, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { Link } from "react-router-dom";
-import { useVehicles } from "../api/hooks";
+import { useGarageNextDue, useVehicles } from "../api/hooks";
+import { GarageNextDue } from "../components/MaintenanceDue";
 
 export default function Dashboard() {
   const { data: vehicles, isLoading } = useVehicles();
+  const { data: nextDue } = useGarageNextDue();
 
   if (isLoading) return <Loader />;
 
@@ -13,6 +15,7 @@ export default function Dashboard() {
   return (
     <Stack gap="lg">
       <Title order={2}>Dashboard</Title>
+      {nextDue && <GarageNextDue vehicles={nextDue} />}
       <SimpleGrid cols={3}>
         <Card shadow="sm" padding="lg" radius="md" withBorder>
           <Text size="sm" c="dimmed">Total Vehicles</Text>

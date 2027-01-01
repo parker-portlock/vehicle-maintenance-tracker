@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Vehicle, MaintenanceLog
+from app.schemas.maintenance_due import VehicleNextDueOut
 from app.schemas.vehicle import VehicleCreate, VehicleUpdate, VehicleOut
+from app.services.maintenance_due import compute_vehicle_next_due
 
 router = APIRouter(prefix="/vehicles", tags=["vehicles"])
 
@@ -27,6 +29,33 @@ def create_vehicle(payload: VehicleCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(vehicle)
     return vehicle
+
+
+@router.get("/next-due", response_model=list[VehicleNextDueOut])
+def list_next_due(db: Session = Depends(get_db)):
+    """Next maintenance due for every vehicle, earliest date first.
+
+    Declared before ``/{vehicle_id}`` so the literal path wins.
+    """
+    today = date.today()
+    vehicles = db.scalars(select(Vehicle).order_by(Vehicle.created_at)).all()
+    results = [compute_vehicle_next_due(v, today) for v in vehicles]
+    results.sort(
+        key=lambda r: (
+            r.next_due_date is None,
+            r.next_due_date or date.max,
+            r.vehicle_name,
+        )
+    )
+    return results
+
+
+@router.get("/{vehicle_id}/next-due", response_model=VehicleNextDueOut)
+def get_next_due(vehicle_id: UUID, db: Session = Depends(get_db)):
+    vehicle = db.get(Vehicle, vehicle_id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    return compute_vehicle_next_due(vehicle)
 
 
 @router.get("/{vehicle_id}", response_model=VehicleOut)
