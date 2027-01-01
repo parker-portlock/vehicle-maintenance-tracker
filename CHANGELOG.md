@@ -9,20 +9,18 @@ check it before upgrading (see "Upgrading" in the README).
 ## [0.11.0] - 2026-12-31
 
 ### Added
-- Next maintenance due tracking: for each vehicle, the next due date is the task's last performed date plus its month interval, and the next due mileage is the task's last logged mileage plus its mile interval (the vehicle's earliest due item is the headline; a task is overdue when its due date has passed or the vehicle's latest mileage reached its due mileage)
-- New endpoints: `GET /api/v1/vehicles/{id}/next-due` (per vehicle, with a per-task breakdown) and `GET /api/v1/vehicles/next-due` (garage, sorted earliest first)
-- Dashboard: "Next Maintenance Due" widget listing one top due item per vehicle (task, due date/mileage, and an Overdue / Due soon / Scheduled badge — overdue badges show the amount over, e.g. "Overdue by 12 days" or "Overdue by 500 mi")
-- Vehicle info page: "Next Maintenance Due" widget below the profile and photo panes with a per-task table (last performed, next due date, next due mileage, status — overdue badges show the amount over, e.g. "Overdue by 12 days" or "Overdue by 500 mi")
-- Maintenance logs can record multiple tasks performed at the same time (e.g. an oil change and a tire rotation); the log form allows selecting several tasks
-- Vehicle list page: small cards with the vehicle photo, name, type, and quick actions, in a responsive grid (one column on phones, up to four on wide desktops)
+- Next-due tracking: set a mileage or month interval on a task, and the app shows when it is next due and flags anything overdue (by days or miles)
+- Dashboard: "Next Maintenance Due" widget listing each vehicle's soonest due item
+- Vehicle page: a "Next Maintenance Due" section with a per-task breakdown (last performed, next due, status)
+- Maintenance logs can record several tasks at once (e.g. an oil change and a tire rotation)
+- Vehicles page: vehicles now appear as cards with their photo, name, and type
 
 ### Changed
-- Log form: task selection is a checkbox list, so selecting one task and then another adds it to the list
-- Vehicle list page: the vehicle title links to the vehicle page, like the view button
-- API: log creation and update accept `task_ids` (a list of task ids) and log responses return a `tasks` list; the legacy `task_id` on creation and the singular `task` on responses still work
+- Log form: the task picker is a checkbox list, so you can select several tasks
+- Vehicles page: the vehicle name links to the vehicle page
 
 ### Database
-- New `log_tasks` association table links `maintenance_logs` to `maintenance_tasks`; populated from `maintenance_logs.task_id`, which is then dropped
+- A new table links logs to their tasks; existing logs are carried over
 
 ## [0.10.1] - 2026-12-18
 
