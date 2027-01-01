@@ -6,7 +6,7 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-31
 
 ### Added
 - Next maintenance due tracking: for each vehicle, the next due date is the task's last performed date plus its month interval, and the next due mileage is the task's last logged mileage plus its mile interval (the vehicle's earliest due item is the headline; a task is overdue when its due date has passed or the vehicle's latest mileage reached its due mileage)
