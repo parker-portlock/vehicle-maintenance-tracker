@@ -1,9 +1,9 @@
 import { useState } from "react";
 import {
   ActionIcon, Badge, Button, Card, Group, Loader, Modal, NumberInput,
-  Select, Stack, Table, Text, TextInput, Title, Alert,
+  Select, SimpleGrid, Stack, Text, TextInput, Title, Alert,
 } from "@mantine/core";
-import { IconEdit, IconEye, IconTrash } from "@tabler/icons-react";
+import { IconCar, IconEdit, IconEye, IconTrash } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { useForm } from "@mantine/form";
 import {
@@ -88,58 +88,96 @@ export default function VehicleList() {
         <Button onClick={() => openCreate()}>+ Add Vehicle</Button>
       </Group>
 
-      <Card withBorder padding={0}>
-        <Table>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Year</Table.Th><Table.Th>Make</Table.Th><Table.Th>Model</Table.Th>
-              <Table.Th>Type</Table.Th><Table.Th>VIN</Table.Th><Table.Th /></Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {vehicles?.map((v) => (
-              <Table.Tr key={v.id}>
-                <Table.Td data-label="Year">{v.year}</Table.Td>
-                <Table.Td data-label="Make">{v.make}</Table.Td>
-                <Table.Td data-label="Model">{v.model}</Table.Td>
-                <Table.Td data-label="Type"><Badge variant="light">{v.type}</Badge></Table.Td>
-                <Table.Td data-label="VIN">{v.vin ?? "—"}</Table.Td>
-                <Table.Td data-label="">
-                  <Group justify="flex-end">
-                    <ActionIcon
-                      variant="light"
-                      color="green"
-                      component={Link}
-                      to={`/vehicles/${v.id}`}
-                      aria-label={`View ${v.make} ${v.model}`}
-                    >
-                      <IconEye size={16} />
-                    </ActionIcon>
-                    <ActionIcon
-                      variant="light"
-                      color="blue"
-                      onClick={() => openEdit(v)}
-                      aria-label={`Edit ${v.make} ${v.model}`}
-                    >
-                      <IconEdit size={16} />
-                    </ActionIcon>
-                    <ActionIcon
-                      variant="light"
-                      color="red"
-                      aria-label={`Delete ${v.make} ${v.model}`}
-                      onClick={() => {
-                        if (confirm(`Delete ${v.make} ${v.model}? Logs and attachments go too.`))
-                          deleteVehicle.mutate(v.id);
-                      }}
-                    >
-                      <IconTrash size={16} />
-                    </ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Card>
+      {/* Vehicle grid: small cards with the vehicle photo, name, type and
+          quick actions. One column on phones, up to four on wide desktops. */}
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 4 }}>
+        {vehicles?.map((v) => (
+          <Card key={v.id} withBorder padding="xs" radius="md">
+            <Card.Section>
+              {v.has_photo ? (
+                <img
+                  // photo_updated_at busts the cache so a replaced photo
+                  // renders immediately (the backend also sends no-store)
+                  src={`/api/v1/vehicles/${v.id}/photo?t=${encodeURIComponent(v.photo_updated_at ?? "")}`}
+                  alt={`${v.year} ${v.make} ${v.model}`}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    height: 140,
+                    objectFit: "cover",
+                  }}
+                />
+              ) : (
+                <div
+                  aria-hidden
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    height: 140,
+                    background: "var(--mantine-color-gray-0)",
+                  }}
+                >
+                  <IconCar size={40} style={{ color: "var(--mantine-color-gray-4)" }} />
+                </div>
+              )}
+            </Card.Section>
+            <Card.Section p="sm">
+              {/* Title links to the vehicle page, same as the eye button */}
+              {/* color="dark" = black in light mode, white in dark mode */}
+              <Link
+                to={`/vehicles/${v.id}`}
+                color="dark"
+                style={{ display: "block", textDecoration: "none" }}
+                aria-label={`View ${v.year} ${v.make} ${v.model}`}
+              >
+                <Text fw={600} lineClamp={1} title={`${v.year} ${v.make} ${v.model}`}>
+                  {v.year} {v.make} {v.model}
+                </Text>
+              </Link>
+              <Group justify="space-between" mt={6}>
+                <Badge variant="light">{v.type}</Badge>
+                <Group gap="xs">
+                  <ActionIcon
+                    variant="light"
+                    color="green"
+                    component={Link}
+                    to={`/vehicles/${v.id}`}
+                    aria-label={`View ${v.make} ${v.model}`}
+                  >
+                    <IconEye size={16} />
+                  </ActionIcon>
+                  <ActionIcon
+                    variant="light"
+                    color="blue"
+                    onClick={() => openEdit(v)}
+                    aria-label={`Edit ${v.make} ${v.model}`}
+                  >
+                    <IconEdit size={16} />
+                  </ActionIcon>
+                  <ActionIcon
+                    variant="light"
+                    color="red"
+                    aria-label={`Delete ${v.make} ${v.model}`}
+                    onClick={() => {
+                      if (confirm(`Delete ${v.make} ${v.model}? Logs and attachments go too.`))
+                        deleteVehicle.mutate(v.id);
+                    }}
+                  >
+                    <IconTrash size={16} />
+                  </ActionIcon>
+                </Group>
+              </Group>
+            </Card.Section>
+          </Card>
+        ))}
+      </SimpleGrid>
+
+      {vehicles && vehicles.length === 0 && (
+        <Card withBorder padding="lg">
+          <Text c="dimmed" ta="center">No vehicles yet — add your first one.</Text>
+        </Card>
+      )}
 
       <Modal
         opened={opened}

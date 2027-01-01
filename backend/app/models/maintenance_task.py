@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.models.log_task import log_tasks
 
 
 class MaintenanceTask(Base):
@@ -18,4 +19,6 @@ class MaintenanceTask(Base):
     interval_miles: Mapped[int | None] = mapped_column(Integer)
     interval_months: Mapped[int | None] = mapped_column(Integer)
 
-    maintenance_logs = relationship("MaintenanceLog", back_populates="task")
+    logs = relationship(
+        "MaintenanceLog", secondary=log_tasks, back_populates="tasks"
+    )

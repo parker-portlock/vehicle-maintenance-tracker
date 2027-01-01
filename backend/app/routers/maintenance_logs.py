@@ -71,15 +71,16 @@ def create_log(
     vehicle = db.get(Vehicle, vehicle_id)
     if not vehicle:
         raise HTTPException(status_code=404, detail="Vehicle not found")
-    
-    # If task_name is provided but no task_id, create a temporary task
-    task_id = payload.task_id
+
+    task_ids = list(dict.fromkeys(payload.task_ids))  # dedupe, keep order
+
+    # Legacy: task_name without task_id still auto-creates a task
     if payload.task_name and not payload.task_id:
         # Create a hash-based UUID from the vehicle_id and task name to ensure uniqueness
         task_hash = hashlib.md5(f"{vehicle_id}{payload.task_name}".encode()).hexdigest()
         # Convert hash to UUID format (version 3 or 5)
         task_id = uuid.uuid5(uuid.NAMESPACE_DNS, task_hash)
-        
+
         # Check if this task already exists, if not create it
         existing_task = db.scalar(select(MaintenanceTask).where(MaintenanceTask.id == task_id))
         if not existing_task:
@@ -93,23 +94,36 @@ def create_log(
             db.add(task)
             db.flush()  # Make sure we have the task ID in DB before continuing
 
-        # Carry the resolved task id back onto the payload so the log row keeps it
-        payload.task_id = task_id
+        task_ids.append(task_id)
 
-    # Check that either task_id or task_name is provided (but not both empty)
-    if not task_id and not payload.task_name:
-        raise HTTPException(status_code=422, detail="Either task_id or task_name must be provided")
-    
-    task = db.get(MaintenanceTask, task_id)
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
+    # Legacy: a single task_id is merged into the task list
+    if payload.task_id and payload.task_id not in task_ids:
+        task_ids.append(payload.task_id)
+
+    # A log must cover at least one task
+    if not task_ids:
+        raise HTTPException(
+            status_code=422, detail="At least one task is required (task_ids)"
+        )
+
+    # Every referenced task must exist
+    tasks = []
+    for task_id in task_ids:
+        task = db.get(MaintenanceTask, task_id)
+        if not task:
+            raise HTTPException(status_code=404, detail=f"Task not found: {task_id}")
+        tasks.append(task)
 
     data = payload.model_dump()
-    # Remove task_name and parts_used from data: parts live in the log_parts table
+    # Remove the task fields and parts_used from data: tasks live in the
+    # log_tasks table and parts in the log_parts table
+    data.pop("task_ids", None)
+    data.pop("task_id", None)
     data.pop("task_name", None)
     data.pop("parts_used", None)
 
     log = MaintenanceLog(vehicle_id=vehicle_id, **data)
+    log.tasks = tasks
     log.parts_used.extend(_build_log_parts(db, payload.parts_used))
     # Decrement inventory for the parts used in this log
     _apply_inventory_adjustments(db, log.parts_used, sign=-1)
@@ -133,29 +147,27 @@ def update_log(log_id: UUID, payload: LogUpdate, db: Session = Depends(get_db)):
     if not log:
         raise HTTPException(status_code=404, detail="Log not found")
 
-    # Handle task name update
-    if payload.task_name and not payload.task_id:
-        # Create a hash-based UUID from the vehicle_id and task name to ensure uniqueness
-        task_hash = hashlib.md5(f"{log.vehicle_id}{payload.task_name}".encode()).hexdigest()
-        # Convert hash to UUID format (version 3 or 5)
-        task_id = uuid.uuid5(uuid.NAMESPACE_DNS, task_hash)
-        
-        # Check if this task already exists, if not create it
-        existing_task = db.scalar(select(MaintenanceTask).where(MaintenanceTask.id == task_id))
-        if not existing_task:
-            task = MaintenanceTask(
-                id=task_id,
-                name=payload.task_name,
-                description=None,
-                interval_miles=None,
-                interval_months=None
-            )
-            db.add(task)
-            db.flush()  # Make sure we have the task ID in DB before continuing
-        
-        payload.task_id = task_id
-
     data = payload.model_dump(exclude_unset=True)
+
+    # Replace the log's task set only when the client explicitly provided it
+    if "task_ids" in payload.model_fields_set:
+        task_ids = list(dict.fromkeys(payload.task_ids or []))
+        if not task_ids:
+            raise HTTPException(
+                status_code=422,
+                detail="At least one task is required (task_ids)",
+            )
+        tasks = []
+        for task_id in task_ids:
+            task = db.get(MaintenanceTask, task_id)
+            if not task:
+                raise HTTPException(
+                    status_code=404, detail=f"Task not found: {task_id}"
+                )
+            tasks.append(task)
+        log.tasks = tasks
+    data.pop("task_ids", None)
+    # parts_used is applied below from the typed pydantic objects
     data.pop("parts_used", None)
 
     for field, value in data.items():

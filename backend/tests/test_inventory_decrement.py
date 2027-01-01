@@ -41,7 +41,7 @@ def test_log_parts_decrement_inventory():
         # 1. Create a log using 2 units -> stock 5 - 2 = 3
         log = client.post(
             f"/api/v1/vehicles/{vehicle['id']}/logs",
-            json={"task_id": task["id"], "mileage": 10000,
+            json={"task_ids": [task["id"]], "mileage": 10000,
                   "performed_on": "2026-10-11",
                   "parts_used": [{"id": part["id"], "quantity": 2}]},
         )
@@ -66,7 +66,7 @@ def test_log_parts_decrement_inventory():
         # 4. Oversized usage clamps at zero (stock 5, use 100 -> 0)
         log2 = client.post(
             f"/api/v1/vehicles/{vehicle['id']}/logs",
-            json={"task_id": task["id"], "mileage": 10100,
+            json={"task_ids": [task["id"]], "mileage": 10100,
                   "performed_on": "2026-10-12",
                   "parts_used": [{"id": part["id"], "quantity": 100}]},
         )

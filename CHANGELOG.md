@@ -6,6 +6,22 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.11.0] - 2027-01-01
+
+### Added
+- Next-due tracking: set a mileage or month interval on a task, and the app shows when it is next due and flags anything overdue (by days or miles)
+- Dashboard: "Next Maintenance Due" widget listing each vehicle's soonest due item
+- Vehicle page: a "Next Maintenance Due" section with a per-task breakdown (last performed, next due, status)
+- Maintenance logs can record several tasks at once (e.g. an oil change and a tire rotation)
+- Vehicles page: vehicles now appear as cards with their photo, name, and type
+
+### Changed
+- Log form: the task picker is a checkbox list, so you can select several tasks
+- Vehicles page: the vehicle name links to the vehicle page
+
+### Database
+- A new table links logs to their tasks; existing logs are carried over
+
 ## [0.10.1] - 2026-12-18
 
 ### Changed
