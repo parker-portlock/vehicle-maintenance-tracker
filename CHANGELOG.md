@@ -8,11 +8,15 @@ check it before upgrading (see "Upgrading" in the README).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-31
+
 ### Added
 - Maintenance logs can record multiple tasks performed at the same time (e.g. an oil change and a tire rotation); the log form allows selecting several tasks
 - Vehicle list page: small cards with the vehicle photo, name, type, and quick actions, in a responsive grid (one column on phones, up to four on wide desktops)
 
 ### Changed
+- Log form: task selection is a checkbox list, so selecting one task and then another adds it to the list
+- Vehicle list page: the vehicle title links to the vehicle page, like the view button
 - API: log creation and update accept `task_ids` (a list of task ids) and log responses return a `tasks` list; the legacy `task_id` on creation and the singular `task` on responses still work
 
 ### Database

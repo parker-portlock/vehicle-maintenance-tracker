@@ -123,9 +123,18 @@ export default function VehicleList() {
               )}
             </Card.Section>
             <Card.Section p="sm">
-              <Text fw={600} lineClamp={1} title={`${v.year} ${v.make} ${v.model}`}>
-                {v.year} {v.make} {v.model}
-              </Text>
+              {/* Title links to the vehicle page, same as the eye button */}
+              {/* color="dark" = black in light mode, white in dark mode */}
+              <Link
+                to={`/vehicles/${v.id}`}
+                color="dark"
+                style={{ display: "block", textDecoration: "none" }}
+                aria-label={`View ${v.year} ${v.make} ${v.model}`}
+              >
+                <Text fw={600} lineClamp={1} title={`${v.year} ${v.make} ${v.model}`}>
+                  {v.year} {v.make} {v.model}
+                </Text>
+              </Link>
               <Group justify="space-between" mt={6}>
                 <Badge variant="light">{v.type}</Badge>
                 <Group gap="xs">

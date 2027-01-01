@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import {
-  ActionIcon, Badge, Button, Card, Group, Loader, Menu, Modal,
+  ActionIcon, Badge, Button, Card, Checkbox, Group, Loader, Menu, Modal,
   NumberInput, Select, Stack, Table, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import {
@@ -701,22 +701,36 @@ export default function VehicleDetail() {
       >
         <form onSubmit={submit}>
           <Stack gap="sm">
-            <Select
-              required
-              label="Tasks"
-              placeholder="Select one or more tasks"
-              multiple
-              searchable
-              clearable
-              data={[
-                ...taskOptions,
-                ...["Oil Change", "Tire Rotation", "Chain Lube", "Brake Service"]
-                  .filter((n) => !tasks?.some((t) => t.name === n))
-                  .map((n) => ({ value: `new:${n}`, label: `+ New: ${n}` })),
-              ]}
-              nothingFoundMessage="No tasks found"
-              {...form.getInputProps("task_ids")}
-            />
+            {/* Checkbox list: selecting one task then another adds to the list
+                (a multi-select dropped selections on the second pick) */}
+            <Stack gap="xs">
+              <Text fw={600}>Tasks *</Text>
+              <Stack gap={4} style={{ maxHeight: 220, overflowY: "auto" }}>
+                {[
+                  ...taskOptions,
+                  ...["Oil Change", "Tire Rotation", "Chain Lube", "Brake Service"]
+                    .filter((n) => !tasks?.some((t) => t.name === n))
+                    .map((n) => ({ value: `new:${n}`, label: `+ New: ${n}` })),
+                ].map((option) => {
+                  const checked = form.values.task_ids.includes(option.value);
+                  return (
+                    <Checkbox
+                      key={option.value}
+                      label={option.label}
+                      checked={checked}
+                      onChange={() =>
+                        form.setValues({
+                          ...form.values,
+                          task_ids: checked
+                            ? form.values.task_ids.filter((v) => v !== option.value)
+                            : [...form.values.task_ids, option.value],
+                        })
+                      }
+                    />
+                  );
+                })}
+              </Stack>
+            </Stack>
             <NumberInput required label={`Mileage (${unitLabel(units)})`} min={0} {...form.getInputProps("mileage")} />
             <DatePickerInput
               withAsterisk
