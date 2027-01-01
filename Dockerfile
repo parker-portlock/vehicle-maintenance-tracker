@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------
 # Stage 1: build the frontend (React + Vite) on Alpine
 # ---------------------------------------------------------------------------
-FROM node:20-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
