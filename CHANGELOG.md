@@ -8,6 +8,12 @@ check it before upgrading (see "Upgrading" in the README).
 
 ## [Unreleased]
 
+### Added
+- Next maintenance due tracking: for each vehicle, the next due date is the task's last performed date plus its month interval, and the next due mileage is the task's last logged mileage plus its mile interval (the vehicle's earliest due item is the headline; a task is overdue when its due date has passed or the vehicle's latest mileage reached its due mileage)
+- New endpoints: `GET /api/v1/vehicles/{id}/next-due` (per vehicle, with a per-task breakdown) and `GET /api/v1/vehicles/next-due` (garage, sorted earliest first)
+- Dashboard: "Next Maintenance Due" widget listing one top due item per vehicle (task, due date/mileage, and an Overdue / Due soon / Scheduled badge — overdue badges show the amount over, e.g. "Overdue by 12 days" or "Overdue by 500 mi")
+- Vehicle info page: "Next Maintenance Due" widget below the profile and photo panes with a per-task table (last performed, next due date, next due mileage, status — overdue badges show the amount over, e.g. "Overdue by 12 days" or "Overdue by 500 mi")
+
 ## [0.11.0] - 2026-12-31
 
 ### Added

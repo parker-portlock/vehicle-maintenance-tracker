@@ -16,6 +16,35 @@ export interface Vehicle {
   updated_at: string;
 }
 
+export interface TaskDue {
+  // Next-due info for one task on a vehicle (GET /vehicles/{id}/next-due)
+  task_id: string;
+  task_name: string;
+  // The vehicle's latest log covering this task (the reference point)
+  last_performed_on: string | null;
+  last_mileage: number | null;
+  interval_miles: number | null;
+  interval_months: number | null;
+  next_due_date: string | null;
+  next_due_mileage: number | null;
+  overdue: boolean;
+}
+
+export interface VehicleNextDue {
+  vehicle_id: string;
+  vehicle_name: string;
+  // The earliest due item across the vehicle's tasks (see next_due_task)
+  next_due_date: string | null;
+  next_due_task: string | null;
+  next_due_mileage: number | null;
+  // Latest logged mileage, stored unit (miles); null when no logs exist
+  current_mileage: number | null;
+  overdue: boolean;
+  // Whole days until next_due_date (negative when overdue); null without a date
+  days_until_due: number | null;
+  tasks: TaskDue[];
+}
+
 export interface MaintenanceTask {
   id: string;
   name: string;

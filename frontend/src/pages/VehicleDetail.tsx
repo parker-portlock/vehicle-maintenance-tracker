@@ -11,9 +11,10 @@ import { useForm } from "@mantine/form";
 import { DatePickerInput } from "@mantine/dates";
 import dayjs from "dayjs";
 import {
-  useCreateLog, useCreateTask, useDeleteLog, useParts, useTasks, useUpdateLog, useUpdateVehicle, useVehicle, useVehicleLogs, useDeleteVehiclePhoto, useUploadVehiclePhoto,
+  useCreateLog, useCreateTask, useDeleteLog, useParts, useTasks, useUpdateLog, useUpdateVehicle, useVehicle, useVehicleLogs, useDeleteVehiclePhoto, useUploadVehiclePhoto, useVehicleNextDue,
 } from "../api/hooks";
 import type { LogPartRef, MaintenanceLog, Part } from "../api/types";
+import { NextDueCard } from "../components/MaintenanceDue";
 import SpendChart from "../components/SpendChart";
 import SortableTh from "../components/SortableTh";
 import { sortRows, useTableSort } from "../hooks/useTableSort";
@@ -26,6 +27,7 @@ export default function VehicleDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: vehicle, isLoading: vLoading } = useVehicle(id!);
   const { data: logs, isLoading: lLoading } = useVehicleLogs(id!);
+  const { data: nextDue } = useVehicleNextDue(id!);
   const { data: tasks } = useTasks();
   const createLog = useCreateLog(id!);
   const updateLog = useUpdateLog(id!);
@@ -599,6 +601,9 @@ export default function VehicleDetail() {
           </Card>
         </div>
       </div>
+
+      {/* Next maintenance due, below the profile and photo panes */}
+      {nextDue && <NextDueCard data={nextDue} />}
 
       <Card withBorder padding={0}>
         <Table>
