@@ -1,3 +1,4 @@
+import base64
 import json
 import uuid
 
@@ -8,6 +9,12 @@ from app.main import app
 client = TestClient(app)
 
 RUN_ID = uuid.uuid4().hex[:8]
+
+# Smallest valid 1x1 transparent PNG
+PNG_1PX = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4"
+    "2mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 def _export() -> bytes:
@@ -90,3 +97,29 @@ def test_restore_rejects_invalid_files_without_touching_data():
     # All rejections happen before any delete: current data is untouched
     vehicles_after = {v["id"] for v in client.get("/api/v1/vehicles").json()}
     assert vehicles_after == vehicles_before
+
+
+def test_restore_round_trips_vehicle_photo():
+    """A vehicle photo survives an export -> restore cycle byte-for-byte."""
+    snapshot = _export()
+    try:
+        vehicle = client.post(
+            "/api/v1/vehicles",
+            json={"make": "Photo", "model": "Roundtrip", "type": "car",
+                  "year": 2023, "vin": f"ROVIN{RUN_ID}"},
+        ).json()
+        resp = client.put(
+            f"/api/v1/vehicles/{vehicle['id']}/photo",
+            files={"file": ("photo.png", PNG_1PX, "image/png")},
+        )
+        assert resp.status_code == 200, resp.text
+
+        status_code, body = _restore(_export())
+        assert status_code == 200, body
+
+        resp = client.get(f"/api/v1/vehicles/{vehicle['id']}/photo")
+        assert resp.status_code == 200
+        assert resp.content == PNG_1PX
+    finally:
+        status_code, _ = _restore(snapshot)
+        assert status_code == 200

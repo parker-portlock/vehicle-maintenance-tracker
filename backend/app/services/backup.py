@@ -4,10 +4,12 @@ Serialize every table to a single JSON-safe payload so the whole database
 can be downloaded (and later restored) as one file.
 """
 
+import base64
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
+from sqlalchemy import LargeBinary
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  # ensure all tables are registered on Base.metadata
@@ -27,6 +29,10 @@ def _serialize(value):
         return value.isoformat()
     if isinstance(value, Decimal):
         return str(value)
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        # Binary columns (e.g. vehicle photos) have no JSON representation;
+        # store them as base64 text. Restore decodes them back to bytes.
+        return base64.b64encode(bytes(value)).decode("ascii")
     return value
 
 
@@ -98,12 +104,27 @@ def restore_from_payload(db: Session, payload: dict) -> dict[str, int]:
     for table in ordered:
         rows = tables[table.name]
         valid_columns = {column.name for column in table.columns}
+        binary_columns = {
+            column.name
+            for column in table.columns
+            if isinstance(column.type, LargeBinary)
+        }
         for row in rows:
             unknown = sorted(set(row.keys()) - valid_columns)
             if unknown:
                 raise ValueError(
                     f"Unknown column(s) in table '{table.name}': {', '.join(unknown)}."
                 )
+            for name in binary_columns:
+                value = row.get(name)
+                if isinstance(value, str):
+                    try:
+                        row[name] = base64.b64decode(value, validate=True)
+                    except ValueError:
+                        raise ValueError(
+                            f"Column '{table.name}.{name}' holds a binary value "
+                            "that is not valid base64."
+                        )
         if rows:
             db.execute(table.insert().values(rows))
     db.commit()
