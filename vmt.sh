@@ -134,6 +134,13 @@ wait_healthy() {
   return 1
 }
 
+# The version of the running app container, read from the VERSION file
+# baked into the image. Empty when the stack is not running or the
+# running image predates the version file.
+running_version() {
+  compose exec -T app cat /VERSION 2>/dev/null | tr -d '[:space:]' || true
+}
+
 # Print where the app is reachable, HTTPS when TLS is on
 running_url() {
   if tls_enabled; then
@@ -250,29 +257,37 @@ cmd_update() {
 
   git fetch --tags --prune --quiet || die "git fetch failed - check your network"
 
-  # Release check: the newest non-dev release tag (vX.Y.Z). When the
-  # running version already is that release (or newer) there is nothing
-  # to do; when it is older, show the release and ask before acting.
+  # Release check: the newest non-dev release tag (vX.Y.Z) compared
+  # against the version of the RUNNING container, not the working tree
+  # (the checkout can sit on a branch that is ahead of what is running).
+  # When the running version already is that release (or newer) there is
+  # nothing to do; when it is older, show the release and ask before acting.
   local latest cur
   latest="$(git tag -l 'v*' --sort=-v:refname | grep -v -- '-dev$' | head -n 1)"
-  cur="$(cat VERSION)"
+  cur="$(running_version)"
   if [ -n "$latest" ]; then
-    if [ "v$cur" = "$latest" ]; then
+    if [ -z "$cur" ]; then
+      log "Running version unknown (stack not running or older image)"
+      log "Latest release: $latest"
+    elif [ "v$cur" = "$latest" ]; then
       log "Already up to date (version $cur) - nothing to do"
       return 0
-    fi
-    if version_older "${latest#v}" "$cur"; then
+    elif version_older "${latest#v}" "$cur"; then
       log "Version $cur is newer than the latest release (${latest#v}) - nothing to do"
       return 0
+    else
+      # A newer release exists: show it, then ask before doing anything.
+      log "Latest release: $latest (you are on $cur)"
     fi
-    # A newer release exists: show it, then ask before doing anything.
-    log "Latest release: $latest (you are on $cur)"
     local notes
     notes="$(git show "$latest:CHANGELOG.md" 2>/dev/null | \
       awk '/^## \['"v?${latest#v}"'\]/ {flag=1; next} /^## \[/ && flag {exit} flag')"
     if [ -n "$notes" ]; then
       log ""
       log "$notes"
+    fi
+    if [ -z "$cur" ]; then
+      log "The running version is unknown, so the comparison above may not apply."
     fi
     local answer=""
     read -r -p "Proceed with the update? [y/N] " answer || true
@@ -353,7 +368,17 @@ cmd_status() {
     url="http://localhost:$(app_port)"
   fi
 
-  printf 'Vehicle Maintenance Tracker %s\n\n' "$(cat VERSION)"
+  # Report the version of the running container when we can read it;
+  # the working tree version only describes the checkout, not what runs.
+  local running_ver app_line
+  running_ver="$(running_version)"
+  if [ -n "$running_ver" ]; then
+    printf 'Vehicle Maintenance Tracker %s (running)\n\n' "$running_ver"
+  elif [ -n "$(service_line app)" ]; then
+    printf 'Vehicle Maintenance Tracker unknown (older image, running)\n\n'
+  else
+    printf 'Vehicle Maintenance Tracker %s (not running)\n\n' "$(cat VERSION)"
+  fi
   printf '  %-8s %s\n' "TLS" "$tls_line"
   printf '  %-8s %s\n' "URL" "$url"
   if curl -sf "http://127.0.0.1:$(app_port)/health" >/dev/null 2>&1; then

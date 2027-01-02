@@ -42,6 +42,9 @@ COPY backend/app ./app
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./
 COPY --from=web /src/dist /app/static
+# Keep the version file so the running stack can report its version
+# (vmt.sh reads it via compose exec)
+COPY VERSION /VERSION
 # nginx.conf serves plain HTTP; nginx-tls.conf adds HTTPS. The
 # entrypoint picks one at startup based on whether a certificate is
 # present in /etc/nginx/certs.
