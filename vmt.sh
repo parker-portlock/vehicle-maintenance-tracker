@@ -228,6 +228,19 @@ cmd_update() {
     die "Working tree has uncommitted changes. Commit or stash them first."
   fi
 
+  # Pull first: if HEAD did not move there is nothing to rebuild, and
+  # the backup of the running app can still happen afterwards (pulling
+  # code does not touch the running containers or the database).
+  local before after
+  before="$(git rev-parse HEAD)"
+  git pull --ff-only || die "git pull failed - resolve the conflict and try again"
+  after="$(git rev-parse HEAD)"
+
+  if [ "$before" = "$after" ]; then
+    log "Already up to date (version $(cat VERSION)) - nothing to do"
+    return 0
+  fi
+
   if [ "$backup" -eq 1 ]; then
     if cmd_backup --quiet; then
       log "Backup saved: ${BACKUP_DIR}/vmt-backup-$(date +%Y-%m-%d).json"
@@ -235,8 +248,6 @@ cmd_update() {
       log "WARNING: backup failed - continuing with the update anyway"
     fi
   fi
-
-  git pull --ff-only || die "git pull failed - resolve the conflict and try again"
 
   compose up --build -d --force-recreate
 
