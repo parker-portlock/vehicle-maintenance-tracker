@@ -1,0 +1,35 @@
+# TLS overlay for docker-compose.yml.
+#
+# Publishes the HTTPS port (443) and the port Let's Encrypt uses to
+# verify the domain (80), and stores certificates so they survive
+# container rebuilds.
+#
+# Use it by adding this file to every compose command:
+#   docker compose -f docker-compose.yml -f docker-compose.tls.yml up --build -d
+# or use ./vmt.sh, which adds it automatically when TLS is configured.
+#
+# Requirements for the Let's Encrypt automation:
+#   - a DNS name (TLS_DOMAIN in .env) pointing at this machine
+#   - ports 80 and 443 free on the host (change the HTTPS port with
+#     APP_TLS_PORT; port 80 must stay 80 for the domain verification)
+services:
+  app:
+    ports:
+      # Let's Encrypt verifies the domain over port 80
+      - "80:80"
+      - "${APP_TLS_PORT:-443}:443"
+    environment:
+      # Empty values keep the app on plain HTTP
+      TLS_DOMAIN: ${TLS_DOMAIN:-}
+      TLS_EMAIL: ${TLS_EMAIL:-}
+    volumes:
+      # Put your own fullchain.pem + privkey.pem here to use a
+      # certificate from any provider, or leave the folder empty and
+      # set TLS_DOMAIN to have the app request a Let's Encrypt
+      # certificate automatically
+      - ./certs:/etc/nginx/certs
+      # certbot's account and renewal state
+      - certbot:/etc/letsencrypt
+
+volumes:
+  certbot:
