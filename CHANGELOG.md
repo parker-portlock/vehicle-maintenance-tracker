@@ -6,6 +6,12 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.12.0] - 2027-01-02
+
+### Added
+- Setup and update script (`vmt.sh`): `./vmt.sh setup` builds and starts the app and creates a `.env` with a generated database password; `./vmt.sh update` takes a backup, installs the latest version, and restarts; `./vmt.sh backup` and `./vmt.sh status` are also available
+- HTTPS: the app can run over TLS. Use a certificate from any provider (put `fullchain.pem` and `privkey.pem` in the `certs` folder), or set `TLS_DOMAIN` in `.env` and the app requests a Let's Encrypt certificate and renews it on its own. See the "HTTPS" section in the README
+
 ## [0.11.1] - 2027-01-01
 
 ### Fixed
