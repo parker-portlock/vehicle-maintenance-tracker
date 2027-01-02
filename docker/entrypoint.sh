@@ -85,7 +85,8 @@ if [ -n "$TLS_DOMAIN" ] && ! has_certs; then
                     --non-interactive --agree-tos -m "$TLS_EMAIL" || true
             else
                 certbot certonly --webroot -w "$ACME_WEBROOT" -d "$TLS_DOMAIN" \
-                    --non-interactive --register-unsafely-without-email || true
+                    --non-interactive --agree-tos \
+                    --register-unsafely-without-email || true
             fi
             if install_certs; then
                 echo "Certificate installed; switching to HTTPS"

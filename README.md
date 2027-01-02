@@ -97,6 +97,15 @@ they survive rebuilds. If the certificate request fails — for example the
 domain does not point at this machine yet — the app keeps serving plain HTTP
 and tries again on the next start.
 
+On rootless Podman or Docker, the engine also needs permission to bind ports
+below 1024, or startup fails with a "privileged port" error. For Podman, run
+this once inside the machine VM (repeat after `podman machine start` on a
+reboot):
+
+```bash
+podman machine ssh -- sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
+```
+
 ## Your data
 
 - **Back up / restore** - the Settings page downloads a JSON backup of the
