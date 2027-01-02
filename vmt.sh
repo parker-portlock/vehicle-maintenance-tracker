@@ -3,14 +3,15 @@
 # VMT setup and update helper.
 #
 # Usage:
-#   ./vmt.sh setup [--tls]   Create .env (generated DB password) and start the stack
+#   ./vmt.sh setup [--tls]   Create .env (generated DB password), ask for the
+#                            ports, and start the stack
 #   ./vmt.sh update          Update to the latest release and restart
 #   ./vmt.sh backup          Save a JSON backup to backups/
 #   ./vmt.sh status          Show version, TLS state, container status, and health
 #
 # Flags:
-#   setup --tls              Enable HTTPS; prompts for a domain and email,
-#                            or pass --domain and --email
+#   setup --tls              Enable HTTPS; prompts for a domain, email, and
+#                            the HTTP/HTTPS ports, or pass --domain and --email
 #   update --no-backup       Skip the automatic backup before upgrading
 #
 set -euo pipefail
@@ -105,6 +106,22 @@ set_env() {
   { grep -vE "^${key}=" .env 2>/dev/null || true; } > "$tmp"
   printf '%s=%s\n' "$key" "$value" >> "$tmp"
   mv "$tmp" .env
+}
+
+# Prompt for a port and store it in .env. The prompt shows the port in
+# effect (.env or the built-in default); Enter keeps it. Custom ports
+# suit hosts that forward ports at the network layer.
+prompt_port() {
+  local label="$1" key="$2" current="$3" answer
+  read -r -p "${label} [${current}]: " answer || true
+  [ -n "$answer" ] || return 0
+  case "$answer" in
+    *[!0-9]*) die "${label} must be a number" ;;
+  esac
+  if [ "$answer" -lt 1 ] || [ "$answer" -gt 65535 ]; then
+    die "${label} must be between 1 and 65535"
+  fi
+  set_env "$key" "$answer"
 }
 
 # The database volume already exists when the stack ran before: Postgres
@@ -205,9 +222,18 @@ EOF
     set_env TLS_DOMAIN "$domain"
     set_env TLS_EMAIL "$email"
     mkdir -p certs
+  fi
+
+  # Ports: the prompt shows the port in effect (.env or the default);
+  # Enter keeps it, anything else is stored in .env.
+  prompt_port "HTTP port" APP_PORT "$(app_port)"
+  if [ "$tls" -eq 1 ]; then
+    prompt_port "HTTPS port" APP_TLS_PORT "$(tls_port)"
     log "TLS enabled for $domain (HTTPS on port $(tls_port))"
-    log "The domain must point at this machine and ports 80/443 must be free,"
-    log "otherwise the first start keeps serving plain HTTP and retries next start."
+    log "The domain must point at this machine and port 80 must be free"
+    log "for Let's Encrypt (custom ports need forwarding). If the first"
+    log "certificate request fails, the app keeps serving plain HTTP"
+    log "and retries next start."
   fi
 
   compose up --build -d
@@ -416,14 +442,15 @@ usage() {
 VMT setup and update helper.
 
 Usage:
-  ./vmt.sh setup [--tls]   Create .env (generated DB password) and start the stack
+  ./vmt.sh setup [--tls]   Create .env (generated DB password), ask for the
+                           ports, and start the stack
   ./vmt.sh update          Update to the latest release and restart
   ./vmt.sh backup          Save a JSON backup to backups/
   ./vmt.sh status          Show version, TLS state, container status, and health
 
 Flags:
-  setup --tls              Enable HTTPS; prompts for a domain and email,
-                           or pass --domain and --email
+  setup --tls              Enable HTTPS; prompts for a domain, email, and
+                           the HTTP/HTTPS ports, or pass --domain and --email
   update --no-backup       Skip the automatic backup before upgrading
 EOF
 }
