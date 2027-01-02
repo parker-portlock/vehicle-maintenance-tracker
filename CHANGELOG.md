@@ -9,12 +9,12 @@ check it before upgrading (see "Upgrading" in the README).
 ## [0.12.0] - 2027-01-02
 
 ### Added
-- Setup and update script (`vmt.sh`): `./vmt.sh setup` builds and starts the app and creates a `.env` with a generated database password; `./vmt.sh update` takes a backup, installs the latest version, and restarts; `./vmt.sh backup` and `./vmt.sh status` are also available
-- Version reporting: `./vmt.sh update` and `./vmt.sh status` report the version of the running app. When you update from a version before 0.12.0, the first update reports the version as unknown, because older images did not record it. It still shows the latest release and asks before it acts. Later updates report the exact version
-- HTTPS: the app can run over TLS. Use a certificate from any provider (put `fullchain.pem` and `privkey.pem` in the `certs` folder), or set `TLS_DOMAIN` in `.env` and the app requests a Let's Encrypt certificate and renews it on its own. See the "HTTPS" section in the README
+- Setup and update script (`vmt.sh`): `./vmt.sh setup` creates a `.env` and starts the app; `./vmt.sh update` takes a backup and installs the latest release; `./vmt.sh backup` and `./vmt.sh status` are also available
+- Version reporting: `update` and `status` report the version of the running app; the first update from an older version reports it as unknown
+- HTTPS: run the app over TLS with a certificate from any provider, or set `TLS_DOMAIN` in `.env` and the app requests and renews a Let's Encrypt certificate on its own. See the "HTTPS" section in the README
 
 ### Security
-- Dependency audit: npm audit and pip-audit on all pinned dependencies — no known vulnerabilities; the pinned backend and frontend dependencies are refreshed to the latest versions
+- Dependency audit: npm audit and pip-audit on all pinned dependencies — no known vulnerabilities
 
 ## [0.11.1] - 2027-01-01
 
