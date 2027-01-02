@@ -1,9 +1,9 @@
 name: Dependency Review
 
 on:
+  # PR-only: this check guards incoming dependency changes; it does not
+  # need to run again after the merge
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
 
 permissions:

@@ -35,6 +35,13 @@ With that being said, I hope you enjoy this application and find some use out of
 ## Quick start
 
 ```bash
+./vmt.sh setup
+```
+
+The script creates a `.env` file with a generated database password, builds
+and starts the app, and waits until it is healthy. To do it by hand instead:
+
+```bash
 docker compose up --build -d
 ```
 
@@ -60,6 +67,45 @@ with overdue items flagged (and by how much).
 DB_PASSWORD=secret APP_PORT=9000 docker compose up --build -d
 ```
 
+## HTTPS
+
+The app can serve traffic over HTTPS. There are two ways to get a
+certificate:
+
+**Your own certificate** — put `fullchain.pem` and `privkey.pem` (from any
+certificate provider) into a `certs` folder next to `docker-compose.yml`.
+
+**Let's Encrypt, automatic** — the app can request a certificate from Let's
+Encrypt and renew it on its own. This needs a domain name that points at the
+machine running VMT, and ports 80 and 443 free on that machine.
+
+1. Set the domain (and optionally an email for expiry notices) in `.env`:
+   ```bash
+   TLS_DOMAIN=vmt.example.com
+   TLS_EMAIL=you@example.com
+   ```
+2. Start the app with the TLS overlay:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.tls.yml up --build -d
+   ```
+   Or use the helper, which does both: `./vmt.sh setup --tls`.
+
+The app then listens on HTTPS (default port 443; change it with
+`APP_TLS_PORT`) and redirects plain HTTP to HTTPS. The health check stays on
+HTTP. Certificates and the Let's Encrypt account are stored in volumes, so
+they survive rebuilds. If the certificate request fails — for example the
+domain does not point at this machine yet — the app keeps serving plain HTTP
+and tries again on the next start.
+
+On rootless Podman or Docker, the engine also needs permission to bind ports
+below 1024, or startup fails with a "privileged port" error. For Podman, run
+this once inside the machine VM (repeat after `podman machine start` on a
+reboot):
+
+```bash
+podman machine ssh -- sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
+```
+
 ## Your data
 
 - **Back up / restore** - the Settings page downloads a JSON backup of the
@@ -72,6 +118,17 @@ DB_PASSWORD=secret APP_PORT=9000 docker compose up --build -d
 
 Your data is stored in the `pgdata` volume and is not affected by upgrades.
 Database migrations apply automatically when the app container starts.
+
+The easy way — `update` checks the newest release tag, and when a newer
+release exists it takes a backup, pulls, rebuilds, and restarts. When the
+running version already is the newest release, it reports that and does
+nothing:
+
+```bash
+./vmt.sh update
+```
+
+The manual way:
 
 1. Take a backup from the Settings page (recommended).
 2. Pull the latest build from `main`:
