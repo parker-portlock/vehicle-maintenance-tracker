@@ -309,8 +309,17 @@ cmd_update() {
   after="$(git rev-parse HEAD)"
 
   if [ "$before" = "$after" ]; then
-    log "Already up to date (version $(cat VERSION)) - nothing to do"
-    return 0
+    # HEAD did not move, but the running stack can still lag the checkout
+    # (the tree was pulled earlier without recreating the containers, or
+    # the running image predates the VERSION file). Skip only when the
+    # running container already matches the checkout; otherwise rebuild.
+    local run_ver
+    run_ver="$(running_version)"
+    if [ -n "$run_ver" ] && [ "v$run_ver" = "v$(cat VERSION)" ]; then
+      log "Already up to date (version $run_ver) - nothing to do"
+      return 0
+    fi
+    log "The running stack does not match the checkout (running version: ${run_ver:-unknown}) - rebuilding"
   fi
 
   if [ "$backup" -eq 1 ]; then
