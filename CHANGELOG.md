@@ -9,7 +9,10 @@ check it before upgrading (see "Upgrading" in the README).
 ## [0.12.2] - 2027-01-02
 
 ### Added
-- Setup: `./vmt.sh setup` asks for the HTTP and HTTPS ports; Enter keeps the defaults (8080 and 443). Custom ports work with port forwarding — Let's Encrypt verification still uses port 80
+- Setup: `./vmt.sh setup` asks for the HTTP and HTTPS ports; Enter keeps the defaults (8080 and 443). Custom ports are stored in `.env`
+
+### Changed
+- TLS: the overlay no longer force-binds port 80. The HTTP port serves the Let's Encrypt challenges as well; port 80 on the domain must reach it — forward it, or set the HTTP port to 80
 
 ## [0.12.1] - 2027-01-02
 

@@ -230,8 +230,9 @@ EOF
   if [ "$tls" -eq 1 ]; then
     prompt_port "HTTPS port" APP_TLS_PORT "$(tls_port)"
     log "TLS enabled for $domain (HTTPS on port $(tls_port))"
-    log "The domain must point at this machine and port 80 must be free"
-    log "for Let's Encrypt (custom ports need forwarding). If the first"
+    log "The domain must point at this machine, and port 80 there must"
+    log "reach the HTTP port ($(app_port)) for Let's Encrypt — forward"
+    log "port 80 to it or set the HTTP port to 80. If the first"
     log "certificate request fails, the app keeps serving plain HTTP"
     log "and retries next start."
   fi

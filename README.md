@@ -79,7 +79,9 @@ certificate provider) into a `certs` folder next to `docker-compose.yml`.
 
 **Let's Encrypt, automatic** — the app can request a certificate from Let's
 Encrypt and renew it on its own. This needs a domain name that points at the
-machine running VMT, and ports 80 and 443 free on that machine.
+machine running VMT, and port 80 on that domain must reach the app's HTTP
+port: either run with `APP_PORT=80`, or forward port 80 to the HTTP port at
+the network layer.
 
 1. Set the domain (and optionally an email for expiry notices) in `.env`:
    ```bash
