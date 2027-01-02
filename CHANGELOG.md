@@ -13,6 +13,9 @@ check it before upgrading (see "Upgrading" in the README).
 - Version reporting: `./vmt.sh update` and `./vmt.sh status` report the version of the running app. When you update from a version before 0.12.0, the first update reports the version as unknown, because older images did not record it. It still shows the latest release and asks before it acts. Later updates report the exact version
 - HTTPS: the app can run over TLS. Use a certificate from any provider (put `fullchain.pem` and `privkey.pem` in the `certs` folder), or set `TLS_DOMAIN` in `.env` and the app requests a Let's Encrypt certificate and renews it on its own. See the "HTTPS" section in the README
 
+### Security
+- Dependency audit: npm audit and pip-audit on all pinned dependencies — no known vulnerabilities; the pinned backend and frontend dependencies are refreshed to the latest versions
+
 ## [0.11.1] - 2027-01-01
 
 ### Fixed
