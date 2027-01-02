@@ -32,7 +32,7 @@ RUN pip install --no-cache-dir --prefix=/install .
 # FastAPI (uvicorn). Single lightweight Alpine image for the whole app.
 # ---------------------------------------------------------------------------
 FROM python:3.12-alpine
-RUN apk add --no-cache nginx libpq libgcc
+RUN apk add --no-cache nginx libpq libgcc certbot
 ENV PATH=/install/bin:$PATH \
     PYTHONPATH=/install/lib/python3.12/site-packages \
     PYTHONUNBUFFERED=1
@@ -42,13 +42,19 @@ COPY backend/app ./app
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./
 COPY --from=web /src/dist /app/static
-COPY docker/nginx.conf /etc/nginx/http.d/app.conf
+# Keep the version file so the running stack can report its version
+# (vmt.sh reads it via compose exec)
+COPY VERSION /VERSION
+# nginx.conf serves plain HTTP; nginx-tls.conf adds HTTPS. The
+# entrypoint picks one at startup based on whether a certificate is
+# present in /etc/nginx/certs.
+COPY docker/nginx.conf docker/nginx-tls.conf /usr/local/share/vmt/
 # Alpine's stock default_server returns 404 for all requests and would
 # shadow our app server block
 RUN rm -f /etc/nginx/http.d/default.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
-EXPOSE 80
+EXPOSE 80 443
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=6 \
-    CMD wget -q --spider http://127.0.0.1/ || exit 1
+    CMD wget -q --spider http://127.0.0.1/health || exit 1
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

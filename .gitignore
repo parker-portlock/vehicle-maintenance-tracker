@@ -31,6 +31,10 @@ Thumbs.db
 # Docker
 docker-compose.override.yml
 
+# VMT runtime data
+certs/
+backups/
+
 # Misc
 *.log
 

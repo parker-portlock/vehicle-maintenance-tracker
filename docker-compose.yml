@@ -27,5 +27,9 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+# TLS overlay: add -f docker-compose.tls.yml to every compose command
+# (or use ./vmt.sh) to serve the app over HTTPS. See the file for the
+# TLS_DOMAIN / TLS_EMAIL / APP_TLS_PORT settings.
+
 volumes:
   pgdata:

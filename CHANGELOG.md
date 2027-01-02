@@ -6,6 +6,16 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.12.0] - 2027-01-02
+
+### Added
+- Setup and update script (`vmt.sh`): `./vmt.sh setup` creates a `.env` and starts the app; `./vmt.sh update` takes a backup and installs the latest release; `./vmt.sh backup` and `./vmt.sh status` are also available
+- Version reporting: `update` and `status` report the version of the running app; the first update from an older version reports it as unknown
+- HTTPS: run the app over TLS with a certificate from any provider, or set `TLS_DOMAIN` in `.env` and the app requests and renews a Let's Encrypt certificate on its own. See the "HTTPS" section in the README
+
+### Security
+- Dependency audit: npm audit and pip-audit on all pinned dependencies — no known vulnerabilities
+
 ## [0.11.1] - 2027-01-01
 
 ### Fixed
