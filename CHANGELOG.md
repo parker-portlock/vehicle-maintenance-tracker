@@ -6,6 +6,11 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.12.1] - 2027-01-02
+
+### Fixed
+- Update: `./vmt.sh update` skipped the rebuild when the repository was already current but the running stack was older. It now rebuilds in that case
+
 ## [0.12.0] - 2027-01-02
 
 ### Added
