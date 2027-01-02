@@ -261,27 +261,63 @@ cmd_update() {
   fi
 }
 
+# One "status|ports" line for a compose service; empty when the stack
+# is not running or no engine can report it. Both docker compose and
+# podman-compose label their containers with com.docker.compose.service.
+service_line() {
+  local svc="$1" line=""
+  if command -v docker >/dev/null 2>&1; then
+    line="$(docker ps --filter "label=com.docker.compose.service=$svc" \
+      --format '{{.Status}}|{{.Ports}}' 2>/dev/null | head -n 1)"
+  fi
+  if [ -z "$line" ] && command -v podman >/dev/null 2>&1; then
+    line="$(podman ps --filter "label=com.docker.compose.service=$svc" \
+      --format '{{.Status}}|{{.Ports}}' 2>/dev/null | head -n 1)"
+  fi
+  printf '%s' "$line"
+}
+
 cmd_status() {
-  log "Version: $(cat VERSION)"
+  command -v docker >/dev/null 2>&1 || command -v podman >/dev/null 2>&1 \
+    || die "Docker or Podman is required but not installed"
+
+  local tls_line url
   if tls_enabled; then
     local domain
     domain="$(grep -E '^TLS_DOMAIN=' .env 2>/dev/null | tail -n 1 | cut -d= -f2)"
     if [ -n "$domain" ]; then
-      log "TLS: enabled (domain: $domain)"
+      tls_line="enabled (domain: $domain)"
     else
-      log "TLS: enabled (certificate in certs/)"
+      tls_line="enabled (certificate in certs/)"
     fi
+    url="https://localhost:$(tls_port)"
   else
-    log "TLS: disabled"
+    tls_line="disabled"
+    url="http://localhost:$(app_port)"
   fi
-  compose ps
-  local port
-  port="$(app_port)"
-  if curl -sf "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
-    log "Health: OK (http://localhost:${port})"
+
+  printf 'Vehicle Maintenance Tracker %s\n\n' "$(cat VERSION)"
+  printf '  %-8s %s\n' "TLS" "$tls_line"
+  printf '  %-8s %s\n' "URL" "$url"
+  if curl -sf "http://127.0.0.1:$(app_port)/health" >/dev/null 2>&1; then
+    printf '  %-8s %s\n' "Health" "OK"
   else
-    log "Health: UNREACHABLE (http://localhost:${port})"
+    printf '  %-8s %s\n' "Health" "UNREACHABLE"
   fi
+
+  printf '\n  %-8s %-24s %s\n' "SERVICE" "STATUS" "PORTS"
+  local svc line status ports
+  for svc in app db; do
+    line="$(service_line "$svc")"
+    if [ -n "$line" ]; then
+      status="${line%%|*}"
+      ports="${line#*|}"
+    else
+      status="not running"
+      ports="-"
+    fi
+    printf '  %-8s %-24s %s\n' "$svc" "$status" "$ports"
+  done
 }
 
 usage() {
