@@ -26,6 +26,22 @@ HEALTH_TIMEOUT=120
 log() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
+# True when version $1 is older than version $2 (dotted numbers)
+version_older() {
+  local IFS=.
+  local -a old new
+  read -ra old <<< "$1"
+  read -ra new <<< "$2"
+  local i o n
+  for ((i = 0; i < ${#old[@]} || i < ${#new[@]}; i++)); do
+    o="${old[i]:-0}"
+    n="${new[i]:-0}"
+    if ((10#$o < 10#$n)) 2>/dev/null; then return 0; fi
+    if ((10#$o > 10#$n)) 2>/dev/null; then return 1; fi
+  done
+  return 1
+}
+
 # Pick the compose command: docker compose, docker-compose, or
 # podman-compose / podman compose.
 compose() {
@@ -235,12 +251,35 @@ cmd_update() {
   git fetch --tags --prune --quiet || die "git fetch failed - check your network"
 
   # Release check: the newest non-dev release tag (vX.Y.Z). When the
-  # running version already is that release there is nothing to do.
-  local latest
+  # running version already is that release (or newer) there is nothing
+  # to do; when it is older, show the release and ask before acting.
+  local latest cur
   latest="$(git tag -l 'v*' --sort=-v:refname | grep -v -- '-dev$' | head -n 1)"
-  if [ -n "$latest" ] && [ "v$(cat VERSION)" = "$latest" ]; then
-    log "Already up to date (version ${latest#v}) - nothing to do"
-    return 0
+  cur="$(cat VERSION)"
+  if [ -n "$latest" ]; then
+    if [ "v$cur" = "$latest" ]; then
+      log "Already up to date (version $cur) - nothing to do"
+      return 0
+    fi
+    if version_older "${latest#v}" "$cur"; then
+      log "Version $cur is newer than the latest release (${latest#v}) - nothing to do"
+      return 0
+    fi
+    # A newer release exists: show it, then ask before doing anything.
+    log "Latest release: $latest (you are on $cur)"
+    local notes
+    notes="$(git show "$latest:CHANGELOG.md" 2>/dev/null | \
+      awk '/^## \['"v?${latest#v}"'\]/ {flag=1; next} /^## \[/ && flag {exit} flag')"
+    if [ -n "$notes" ]; then
+      log ""
+      log "$notes"
+    fi
+    local answer=""
+    read -r -p "Proceed with the update? [y/N] " answer || true
+    case "$answer" in
+      [yY]|[yY][eE][sS]) ;;
+      *) log "Update cancelled"; return 0 ;;
+    esac
   fi
 
   # Move to main (quietly - which branch we sit on is an implementation
