@@ -4,15 +4,13 @@
 #
 # Usage:
 #   ./vmt.sh setup [--tls]   Create .env (generated DB password) and start the stack
-#   ./vmt.sh update [--dev]  Update to the latest release and restart
+#   ./vmt.sh update          Update to the latest release and restart
 #   ./vmt.sh backup          Save a JSON backup to backups/
 #   ./vmt.sh status          Show version, TLS state, container status, and health
 #
 # Flags:
 #   setup --tls              Enable HTTPS; prompts for a domain and email,
 #                            or pass --domain and --email
-#   update --dev             Update to the latest dev channel release
-#                            (default: the latest stable release on main)
 #   update --no-backup       Skip the automatic backup before upgrading
 #
 set -euo pipefail
@@ -218,15 +216,12 @@ cmd_backup() {
 }
 
 cmd_update() {
-  local backup=1 channel=stable
-  while [ $# -gt 0 ]; do
-    case "$1" in
-      --no-backup) backup=0 ;;
-      --dev)       channel=dev ;;
-      *)           die "unknown option: $1 (run ./vmt.sh for usage)" ;;
-    esac
-    shift
-  done
+  local backup=1
+  case "${1:-}" in
+    "")          ;;
+    --no-backup) backup=0 ;;
+    *)           die "unknown option: $1 (run ./vmt.sh for usage)" ;;
+  esac
 
   require_engine
   require git
@@ -239,46 +234,22 @@ cmd_update() {
 
   git fetch --tags --prune --quiet || die "git fetch failed - check your network"
 
-  # The channel decides the branch and the release tags: stable releases
-  # are tagged vX.Y.Z on main, dev channel builds vX.Y.Z-dev on dev (see
-  # the README). Update defaults to the stable channel.
-  local branch latest
-  if [ "$channel" = "dev" ]; then
-    branch=dev
-    latest="$(git tag -l 'v*-dev' --sort=-v:refname | head -n 1)"
-  else
-    branch=main
-    latest="$(git tag -l 'v*' --sort=-v:refname | grep -v -- '-dev$' | head -n 1)"
+  # Release check: the newest non-dev release tag (vX.Y.Z). When the
+  # running version already is that release there is nothing to do.
+  local latest
+  latest="$(git tag -l 'v*' --sort=-v:refname | grep -v -- '-dev$' | head -n 1)"
+  if [ -n "$latest" ] && [ "v$(cat VERSION)" = "$latest" ]; then
+    log "Already up to date (version ${latest#v}) - nothing to do"
+    return 0
   fi
 
-  # Release check: when the running version already is the channel's
-  # newest release there is nothing to do - no pull, no rebuild.
-  local current
-  current="v$(cat VERSION)"
-  if [ -n "$latest" ]; then
-    if [ "$current" = "$latest" ]; then
-      log "Already up to date (version ${current#v}) - nothing to do"
-      return 0
-    fi
-    # Running something newer than the newest release (a prerelease or
-    # an unreleased build): leave it alone.
-    if git rev-parse -q --verify "refs/tags/$current" >/dev/null 2>&1 && \
-       git merge-base --is-ancestor "$latest" "$current" 2>/dev/null; then
-      log "Version ${current#v} is newer than the latest release (${latest#v}) - nothing to do"
-      return 0
-    fi
-  fi
-
-  # Land on the channel branch first
-  local on_branch
+  # Move to main (quietly - which branch we sit on is an implementation
+  # detail) and pull; if HEAD did not move there is nothing to rebuild.
+  local on_branch before after
   on_branch="$(git symbolic-ref --short --quiet HEAD 2>/dev/null || true)"
-  if [ "$on_branch" != "$branch" ]; then
-    git checkout --quiet "$branch" || die "could not switch to the $branch branch"
-    log "Switched to the $branch branch"
+  if [ "$on_branch" != "main" ]; then
+    git checkout --quiet main || die "could not switch to the main branch"
   fi
-
-  # Pull: if HEAD did not move there is nothing to rebuild either
-  local before after
   before="$(git rev-parse HEAD)"
   git pull --ff-only --quiet || die "git pull failed - resolve the conflict and try again"
   after="$(git rev-parse HEAD)"
@@ -373,15 +344,13 @@ VMT setup and update helper.
 
 Usage:
   ./vmt.sh setup [--tls]   Create .env (generated DB password) and start the stack
-  ./vmt.sh update [--dev]  Update to the latest release and restart
+  ./vmt.sh update          Update to the latest release and restart
   ./vmt.sh backup          Save a JSON backup to backups/
   ./vmt.sh status          Show version, TLS state, container status, and health
 
 Flags:
   setup --tls              Enable HTTPS; prompts for a domain and email,
                            or pass --domain and --email
-  update --dev             Update to the latest dev channel release
-                           (default: the latest stable release on main)
   update --no-backup       Skip the automatic backup before upgrading
 EOF
 }

@@ -119,14 +119,13 @@ podman machine ssh -- sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
 Your data is stored in the `pgdata` volume and is not affected by upgrades.
 Database migrations apply automatically when the app container starts.
 
-The easy way — `update` checks the release tags, and when a newer release
-exists it takes a backup, switches to the `main` branch, pulls, rebuilds, and
-restarts. When the running version already is the newest release, it reports
-that and does nothing:
+The easy way — `update` checks the newest release tag, and when a newer
+release exists it takes a backup, pulls, rebuilds, and restarts. When the
+running version already is the newest release, it reports that and does
+nothing:
 
 ```bash
-./vmt.sh update        # latest stable release (main branch)
-./vmt.sh update --dev  # latest dev channel release (dev branch)
+./vmt.sh update
 ```
 
 The manual way:
@@ -155,9 +154,6 @@ git fetch --tags
 git checkout v0.7.1      # or a dev channel tag, e.g. v0.7.1-dev
 docker compose up --build -d
 ```
-
-`./vmt.sh update --dev` tracks the dev channel; a plain `./vmt.sh update`
-moves you back to the stable channel.
 
 **Rolling back**: repeat the steps above with the previous build or tag.
 Migrations only apply forward, so if the release you are upgrading to
