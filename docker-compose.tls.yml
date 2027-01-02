@@ -1,8 +1,9 @@
 # TLS overlay for docker-compose.yml.
 #
-# Publishes the HTTPS port (443) and the port Let's Encrypt uses to
-# verify the domain (80), and stores certificates so they survive
-# container rebuilds.
+# Publishes the HTTPS port (APP_TLS_PORT, default 443) and stores
+# certificates so they survive container rebuilds. The HTTP port from
+# docker-compose.yml (APP_PORT) also serves the Let's Encrypt
+# challenges.
 #
 # Use it by adding this file to every compose command:
 #   docker compose -f docker-compose.yml -f docker-compose.tls.yml up --build -d
@@ -10,13 +11,11 @@
 #
 # Requirements for the Let's Encrypt automation:
 #   - a DNS name (TLS_DOMAIN in .env) pointing at this machine
-#   - ports 80 and 443 free on the host (change the HTTPS port with
-#     APP_TLS_PORT; port 80 must stay 80 for the domain verification)
+#   - port 80 on the domain must reach the HTTP port: either run with
+#     APP_PORT=80 or forward port 80 to it at the network layer
 services:
   app:
     ports:
-      # Let's Encrypt verifies the domain over port 80
-      - "80:80"
       - "${APP_TLS_PORT:-443}:443"
     environment:
       # Empty values keep the app on plain HTTP

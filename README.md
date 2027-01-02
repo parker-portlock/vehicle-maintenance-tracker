@@ -38,8 +38,9 @@ With that being said, I hope you enjoy this application and find some use out of
 ./vmt.sh setup
 ```
 
-The script creates a `.env` file with a generated database password, builds
-and starts the app, and waits until it is healthy. To do it by hand instead:
+The script creates a `.env` file with a generated database password, asks
+for the HTTP and HTTPS ports, builds and starts the app, and waits until it
+is healthy. To do it by hand instead:
 
 ```bash
 docker compose up --build -d
@@ -57,10 +58,11 @@ with overdue items flagged (and by how much).
 
 ## Options
 
-| Variable      | Purpose               | Default    |
-| ------------- | --------------------- | ---------- |
-| `DB_PASSWORD` | PostgreSQL password   | `postgres` |
-| `APP_PORT`    | Host port for the app | `8080`     |
+| Variable       | Purpose                             | Default    |
+| -------------- | ----------------------------------- | ---------- |
+| `DB_PASSWORD`  | PostgreSQL password                 | `postgres` |
+| `APP_PORT`     | Host port for the app               | `8080`     |
+| `APP_TLS_PORT` | Host port for HTTPS (TLS overlay)   | `443`      |
 
 ```bash
 # Example: custom password and port
@@ -77,7 +79,9 @@ certificate provider) into a `certs` folder next to `docker-compose.yml`.
 
 **Let's Encrypt, automatic** — the app can request a certificate from Let's
 Encrypt and renew it on its own. This needs a domain name that points at the
-machine running VMT, and ports 80 and 443 free on that machine.
+machine running VMT, and port 80 on that domain must reach the app's HTTP
+port: either run with `APP_PORT=80`, or forward port 80 to the HTTP port at
+the network layer.
 
 1. Set the domain (and optionally an email for expiry notices) in `.env`:
    ```bash
