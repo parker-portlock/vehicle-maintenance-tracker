@@ -6,6 +6,11 @@ Format based on Keep a Changelog, adheres to Semantic Versioning.
 Releases that alter the database schema include a `### Database` section —
 check it before upgrading (see "Upgrading" in the README).
 
+## [0.12.2] - 2027-01-02
+
+### Added
+- Setup: `./vmt.sh setup` asks for the HTTP and HTTPS ports; Enter keeps the defaults (8080 and 443). Custom ports work with port forwarding — Let's Encrypt verification still uses port 80
+
 ## [0.12.1] - 2027-01-02
 
 ### Fixed
